@@ -68,6 +68,8 @@ export async function exportDashboardToPNG(elementId: string, filename: string):
 
   const { default: html2canvas } = await import('html2canvas');
   
+  const styleMap = captureComputedStyles(element);
+  
   const rect = element.getBoundingClientRect();
   
   const canvas = await html2canvas(element, {
@@ -84,7 +86,9 @@ export async function exportDashboardToPNG(elementId: string, filename: string):
       const clonedElement = clonedDoc.getElementById(elementId);
       if (clonedElement) {
         clonedElement.style.backgroundColor = '#ffffff';
-        convertOklchToRgb(clonedElement);
+        
+        removeStyleSheets(clonedDoc);
+        applyInlineStyles(clonedElement, styleMap, elementId);
         
         const svgs = clonedElement.querySelectorAll('svg');
         svgs.forEach(svg => {
@@ -122,6 +126,8 @@ export async function exportDashboardToPDF(
 
   const { default: html2canvas } = await import('html2canvas');
   
+  const styleMap = captureComputedStyles(element);
+  
   const rect = element.getBoundingClientRect();
   
   const canvas = await html2canvas(element, {
@@ -138,7 +144,9 @@ export async function exportDashboardToPDF(
       const clonedElement = clonedDoc.getElementById(elementId);
       if (clonedElement) {
         clonedElement.style.backgroundColor = '#ffffff';
-        convertOklchToRgb(clonedElement);
+        
+        removeStyleSheets(clonedDoc);
+        applyInlineStyles(clonedElement, styleMap, elementId);
         
         const svgs = clonedElement.querySelectorAll('svg');
         svgs.forEach(svg => {
@@ -387,85 +395,138 @@ function escapeForPDF(str: string): string {
   return str.replace(/[()\\]/g, '\\$&');
 }
 
-function convertOklchToRgb(element: HTMLElement): void {
-  const computedStyle = window.getComputedStyle(element);
+type StyleMap = Map<string, Record<string, string>>;
+
+function generateElementPath(element: Element, rootId: string): string {
+  const parts: string[] = [];
+  let current: Element | null = element;
   
-  const colorProperties = ['color', 'backgroundColor', 'borderColor', 'borderTopColor', 'borderRightColor', 'borderBottomColor', 'borderLeftColor', 'outlineColor'];
+  while (current) {
+    if (current.id === rootId) {
+      parts.unshift(`#${rootId}`);
+      break;
+    }
+    
+    const parent = current.parentElement;
+    if (parent) {
+      const siblings = Array.from(parent.children);
+      const index = siblings.indexOf(current);
+      const tagName = current.tagName.toLowerCase();
+      parts.unshift(`${tagName}:nth-child(${index + 1})`);
+    }
+    current = parent;
+  }
   
-  colorProperties.forEach(prop => {
-    const value = computedStyle.getPropertyValue(prop);
-    if (value && value.includes('oklch')) {
-      const rgbValue = oklchToRgb(value);
-      if (rgbValue) {
-        element.style.setProperty(prop, rgbValue);
+  return parts.join(' > ');
+}
+
+function captureComputedStyles(element: HTMLElement): StyleMap {
+  const styleMap: StyleMap = new Map();
+  const rootId = element.id;
+  
+  const colorProps = [
+    'color',
+    'background-color', 
+    'border-color',
+    'border-top-color',
+    'border-right-color', 
+    'border-bottom-color',
+    'border-left-color',
+    'outline-color',
+    'text-decoration-color',
+    'box-shadow',
+    'fill',
+    'stroke',
+    'stop-color',
+  ];
+  
+  const layoutProps = [
+    'display',
+    'position',
+    'width',
+    'height',
+    'min-width',
+    'min-height',
+    'max-width',
+    'max-height',
+    'padding',
+    'padding-top',
+    'padding-right',
+    'padding-bottom',
+    'padding-left',
+    'margin',
+    'margin-top',
+    'margin-right',
+    'margin-bottom',
+    'margin-left',
+    'border-width',
+    'border-radius',
+    'flex',
+    'flex-direction',
+    'flex-wrap',
+    'justify-content',
+    'align-items',
+    'gap',
+    'font-family',
+    'font-size',
+    'font-weight',
+    'line-height',
+    'text-align',
+    'opacity',
+    'overflow',
+    'transform',
+  ];
+  
+  const allProps = [...colorProps, ...layoutProps];
+  
+  const processElement = (el: Element) => {
+    const computed = window.getComputedStyle(el);
+    const path = generateElementPath(el, rootId);
+    const styles: Record<string, string> = {};
+    
+    allProps.forEach(prop => {
+      const value = computed.getPropertyValue(prop);
+      if (value && value !== '' && value !== 'none' && value !== 'transparent' && value !== 'auto') {
+        styles[prop] = value;
       }
-    }
-  });
+    });
+    
+    styleMap.set(path, styles);
+    
+    Array.from(el.children).forEach(child => processElement(child));
+  };
+  
+  processElement(element);
+  return styleMap;
+}
 
-  const fill = element.getAttribute('fill');
-  if (fill && fill.includes('oklch')) {
-    const rgbValue = oklchToRgb(fill);
-    if (rgbValue) {
-      element.setAttribute('fill', rgbValue);
-    }
-  }
-
-  const stroke = element.getAttribute('stroke');
-  if (stroke && stroke.includes('oklch')) {
-    const rgbValue = oklchToRgb(stroke);
-    if (rgbValue) {
-      element.setAttribute('stroke', rgbValue);
-    }
-  }
-
-  Array.from(element.children).forEach(child => {
-    if (child instanceof HTMLElement || child instanceof SVGElement) {
-      convertOklchToRgb(child as HTMLElement);
-    }
+function removeStyleSheets(doc: Document): void {
+  const stylesheets = doc.querySelectorAll('style, link[rel="stylesheet"]');
+  stylesheets.forEach(sheet => {
+    sheet.parentNode?.removeChild(sheet);
   });
 }
 
-function oklchToRgb(oklchString: string): string | null {
-  const match = oklchString.match(/oklch\(\s*([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.%]+))?\)/);
-  if (!match) return null;
-
-  const l = parseFloat(match[1]);
-  const c = parseFloat(match[2]);
-  const h = parseFloat(match[3]);
-  const alpha = match[4] ? (match[4].includes('%') ? parseFloat(match[4]) / 100 : parseFloat(match[4])) : 1;
-
-  const hRad = (h * Math.PI) / 180;
-  const a_ = c * Math.cos(hRad);
-  const b_ = c * Math.sin(hRad);
-
-  const L_ = l;
-  const m = L_ + 0.3963377774 * a_ + 0.2158037573 * b_;
-  const s = L_ - 0.1055613458 * a_ - 0.0638541728 * b_;
-  const lms_l = L_ - 0.0894841775 * a_ - 1.2914855480 * b_;
-
-  const l_ = m ** 3;
-  const m_ = s ** 3;
-  const s_ = lms_l ** 3;
-
-  let r = +4.0767416621 * l_ - 3.3077115913 * m_ + 0.2309699292 * s_;
-  let g = -1.2684380046 * l_ + 2.6097574011 * m_ - 0.3413193965 * s_;
-  let b = -0.0041960863 * l_ - 0.7034186147 * m_ + 1.7076147010 * s_;
-
-  r = Math.max(0, Math.min(1, r));
-  g = Math.max(0, Math.min(1, g));
-  b = Math.max(0, Math.min(1, b));
-
-  const toSrgb = (c: number) => {
-    if (c <= 0.0031308) return c * 12.92;
-    return 1.055 * Math.pow(c, 1 / 2.4) - 0.055;
+function applyInlineStyles(element: HTMLElement, styleMap: StyleMap, rootId: string): void {
+  const applyToElement = (el: Element) => {
+    const path = generateElementPath(el, rootId);
+    const styles = styleMap.get(path);
+    
+    if (styles && (el instanceof HTMLElement || el instanceof SVGElement)) {
+      Object.entries(styles).forEach(([prop, value]) => {
+        if (prop === 'fill' || prop === 'stroke' || prop === 'stop-color') {
+          el.setAttribute(prop, value);
+        }
+        if (el instanceof HTMLElement) {
+          el.style.setProperty(prop, value, 'important');
+        } else if (el instanceof SVGElement && 'style' in el) {
+          (el as SVGElement & { style: CSSStyleDeclaration }).style.setProperty(prop, value, 'important');
+        }
+      });
+    }
+    
+    Array.from(el.children).forEach(child => applyToElement(child));
   };
-
-  r = Math.round(toSrgb(r) * 255);
-  g = Math.round(toSrgb(g) * 255);
-  b = Math.round(toSrgb(b) * 255);
-
-  if (alpha < 1) {
-    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
-  }
-  return `rgb(${r}, ${g}, ${b})`;
+  
+  applyToElement(element);
 }
