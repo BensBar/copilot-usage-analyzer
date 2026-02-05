@@ -47,7 +47,7 @@ export function ThresholdSettings({ thresholds, onChange }: ThresholdSettingsPro
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="outline" size="sm" className="relative">
+        <Button variant="outline" size="sm" className="relative text-foreground">
           <Sliders className="w-4 h-4 mr-2" />
           Thresholds
           {hasChanges && (
