@@ -1,4 +1,4 @@
-import { useState, useCallback } from 'react';
+import { useState, useCallback, useEffect } from 'react';
 import { Toaster } from '@/components/ui/sonner';
 import { DropZone } from '@/components/DropZone';
 import { ColumnMapper } from '@/components/ColumnMapper';
@@ -6,17 +6,28 @@ import { Dashboard } from '@/components/Dashboard';
 import { ThemeToggle } from '@/components/ThemeToggle';
 import { parseCSV, autoDetectColumns, isMappingComplete, getMappingConfidence } from '@/lib/csv-parser';
 import { processData } from '@/lib/data-processor';
+import { generateSampleCSV, getSampleMapping } from '@/lib/sample-data';
 import type { ParsedCSV, ColumnMapping, ProcessedData } from '@/lib/types';
 
 type AppState = 'upload' | 'mapping' | 'dashboard';
 
 function App() {
-  const [state, setState] = useState<AppState>('upload');
+  const [state, setState] = useState<AppState>('dashboard');
   const [isProcessing, setIsProcessing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [parsedCSV, setParsedCSV] = useState<ParsedCSV | null>(null);
   const [mapping, setMapping] = useState<ColumnMapping | null>(null);
   const [processedData, setProcessedData] = useState<ProcessedData | null>(null);
+  const [dataSourceName, setDataSourceName] = useState<string>('Sample Data');
+
+  useEffect(() => {
+    const sampleCSV = generateSampleCSV();
+    const sampleMapping = getSampleMapping();
+    const data = processData(sampleCSV, sampleMapping);
+    setParsedCSV(sampleCSV);
+    setProcessedData(data);
+    setDataSourceName('Sample Data');
+  }, []);
 
   const handleFileSelect = useCallback(async (file: File) => {
     setIsProcessing(true);
@@ -33,6 +44,7 @@ function App() {
       }
 
       setParsedCSV(csv);
+      setDataSourceName(file.name);
 
       const detectedMapping = autoDetectColumns(csv.headers);
       const confidence = getMappingConfidence(detectedMapping);
@@ -73,14 +85,19 @@ function App() {
   const handleMappingCancel = useCallback(() => {
     setParsedCSV(null);
     setMapping(null);
+    setDataSourceName('Sample Data');
     setState('upload');
   }, []);
 
   const handleReset = useCallback(() => {
-    setParsedCSV(null);
+    const sampleCSV = generateSampleCSV();
+    const sampleMapping = getSampleMapping();
+    const data = processData(sampleCSV, sampleMapping);
+    setParsedCSV(sampleCSV);
     setMapping(null);
-    setProcessedData(null);
+    setProcessedData(data);
     setError(null);
+    setDataSourceName('Sample Data');
     setState('upload');
   }, []);
 
@@ -129,7 +146,7 @@ function App() {
         )}
 
         {state === 'dashboard' && processedData && (
-          <Dashboard data={processedData} onReset={handleReset} />
+          <Dashboard data={processedData} onReset={handleReset} dataSourceName={dataSourceName} />
         )}
       </main>
 

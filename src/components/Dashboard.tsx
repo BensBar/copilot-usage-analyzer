@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { Image, ArrowCounterClockwise } from '@phosphor-icons/react';
+import { Image, ArrowCounterClockwise, File } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
 import { KPICard, KPIGrid } from './KPICard';
 import { ActivityDistributionChart, SurfaceDistributionChart } from './Charts';
@@ -17,9 +17,10 @@ import type { ProcessedData, UserCohort } from '@/lib/types';
 interface DashboardProps {
   data: ProcessedData;
   onReset: () => void;
+  dataSourceName: string;
 }
 
-export function Dashboard({ data, onReset }: DashboardProps) {
+export function Dashboard({ data, onReset, dataSourceName }: DashboardProps) {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [selectedCohort, setSelectedCohort] = useState<UserCohort | undefined>();
   const [isExporting, setIsExporting] = useState(false);
@@ -55,7 +56,10 @@ export function Dashboard({ data, onReset }: DashboardProps) {
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div>
           <h1 className="text-2xl font-semibold tracking-tight">Copilot Usage Analysis</h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground flex items-center gap-2">
+            <File className="w-4 h-4" weight="duotone" />
+            <span className="font-medium">{dataSourceName}</span>
+            <span className="text-muted-foreground/60">•</span>
             {metrics.totalSeats.toLocaleString()} total seats analyzed
           </p>
         </div>
