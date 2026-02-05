@@ -33,14 +33,14 @@ export function InsightsPanel({ insights, recommendations, onActionClick }: Insi
       transition={{ duration: 0.3, delay: 0.25 }}
       className="grid md:grid-cols-2 gap-4"
     >
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium flex items-center gap-2 text-foreground">
-            <Info className="w-4 h-4 text-muted-foreground" weight="duotone" />
+      <Card className="shadow-md">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-semibold flex items-center gap-2 text-foreground">
+            <Info className="w-5 h-5 text-copilot-green" weight="duotone" />
             Key Insights
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
+        <CardContent className="space-y-3">
           {insights.length === 0 ? (
             <p className="text-sm text-muted-foreground">No insights available.</p>
           ) : (
@@ -50,12 +50,12 @@ export function InsightsPanel({ insights, recommendations, onActionClick }: Insi
                 <div
                   key={index}
                   className={cn(
-                    'flex items-start gap-2.5 p-2.5 rounded border-l-2 bg-muted/30',
+                    'flex items-start gap-3 p-3 rounded-md border-l-[3px] bg-gradient-to-r from-muted/40 to-background',
                     insightStyles[insight.type]
                   )}
                 >
-                  <Icon className="w-4 h-4 mt-0.5 flex-shrink-0" weight="duotone" />
-                  <p className="text-sm text-foreground">{insight.message}</p>
+                  <Icon className="w-5 h-5 mt-0.5 flex-shrink-0" weight="duotone" />
+                  <p className="text-sm leading-relaxed text-foreground/90">{insight.message}</p>
                 </div>
               );
             })
@@ -63,14 +63,14 @@ export function InsightsPanel({ insights, recommendations, onActionClick }: Insi
         </CardContent>
       </Card>
 
-      <Card>
-        <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium flex items-center gap-2 text-foreground">
-            <Lightbulb className="w-4 h-4 text-muted-foreground" weight="duotone" />
+      <Card className="shadow-md">
+        <CardHeader className="pb-4">
+          <CardTitle className="text-base font-semibold flex items-center gap-2 text-foreground">
+            <Lightbulb className="w-5 h-5 text-warning-amber" weight="duotone" />
             Recommended Actions
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-2">
+        <CardContent className="space-y-3">
           {recommendations.length === 0 ? (
             <p className="text-sm text-muted-foreground">No actions required.</p>
           ) : (
@@ -78,20 +78,20 @@ export function InsightsPanel({ insights, recommendations, onActionClick }: Insi
               <button
                 key={index}
                 onClick={() => onActionClick(action.cohort)}
-                className="w-full text-left p-2.5 border rounded-md hover:bg-muted/50 transition-colors group"
+                className="w-full text-left p-3.5 border border-border/60 rounded-md hover:bg-accent/50 hover:border-border transition-all group hover:shadow-sm"
               >
-                <div className="flex items-center justify-between mb-1">
-                  <p className="text-sm font-medium text-foreground group-hover:text-primary transition-colors">
+                <div className="flex items-center justify-between mb-1.5">
+                  <p className="text-sm font-semibold text-foreground group-hover:text-primary transition-colors">
                     {action.title}
                   </p>
                   <div className="flex items-center gap-2">
-                    <Badge variant="secondary" className="text-[10px] font-normal">
+                    <Badge variant="secondary" className="text-xs font-medium px-2">
                       {action.userCount} user{action.userCount !== 1 ? 's' : ''}
                     </Badge>
-                    <ArrowRight className="w-3.5 h-3.5 text-muted-foreground group-hover:text-primary transition-colors" />
+                    <ArrowRight className="w-4 h-4 text-muted-foreground group-hover:text-primary group-hover:translate-x-0.5 transition-all" weight="bold" />
                   </div>
                 </div>
-                <p className="text-xs text-muted-foreground">{action.description}</p>
+                <p className="text-xs text-muted-foreground leading-relaxed">{action.description}</p>
               </button>
             ))
           )}

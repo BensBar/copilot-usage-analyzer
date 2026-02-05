@@ -71,7 +71,7 @@ export function Dashboard({ data, onReset, dataSourceName, thresholds }: Dashboa
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="space-y-5"
+      className="space-y-6"
     >
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
         <div className="flex items-center gap-2 text-sm text-muted-foreground">

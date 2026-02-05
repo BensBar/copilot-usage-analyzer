@@ -17,11 +17,11 @@ interface KPICardProps {
 }
 
 const variantStyles = {
-  default: 'bg-card border-border',
-  success: 'bg-card border-l-4 border-l-copilot-green border-t-border border-r-border border-b-border',
-  warning: 'bg-card border-l-4 border-l-warning-amber border-t-border border-r-border border-b-border',
-  danger: 'bg-card border-l-4 border-l-dormant-coral border-t-border border-r-border border-b-border',
-  info: 'bg-card border-l-4 border-l-info-blue border-t-border border-r-border border-b-border',
+  default: 'bg-card border-border/60',
+  success: 'bg-gradient-to-br from-card to-copilot-green-light/30 border-l-[3px] border-l-copilot-green border-t-border/60 border-r-border/60 border-b-border/60',
+  warning: 'bg-gradient-to-br from-card to-warning-amber-light/30 border-l-[3px] border-l-warning-amber border-t-border/60 border-r-border/60 border-b-border/60',
+  danger: 'bg-gradient-to-br from-card to-dormant-coral-light/30 border-l-[3px] border-l-dormant-coral border-t-border/60 border-r-border/60 border-b-border/60',
+  info: 'bg-gradient-to-br from-card to-info-blue-light/30 border-l-[3px] border-l-info-blue border-t-border/60 border-r-border/60 border-b-border/60',
 };
 
 const valueStyles = {
@@ -50,15 +50,15 @@ export function KPICard({
       >
         <Card
           className={cn(
-            'transition-all duration-150',
+            'transition-all duration-200',
             variantStyles[variant],
-            onClick && 'cursor-pointer hover:shadow-sm hover:border-muted-foreground/30'
+            onClick && 'cursor-pointer hover:shadow-lg hover:scale-[1.01] hover:border-muted-foreground/40'
           )}
           onClick={onClick}
         >
-          <CardContent className="p-4">
+          <CardContent className="p-5">
             <div className="flex items-start justify-between gap-2">
-              <p className="text-xs font-medium text-muted-foreground">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground/80">
                 {label}
               </p>
               <Tooltip>
@@ -72,11 +72,11 @@ export function KPICard({
                 </TooltipContent>
               </Tooltip>
             </div>
-            <p className={cn('text-2xl font-semibold mt-1 tracking-tight', valueStyles[variant])}>
+            <p className={cn('text-3xl font-bold mt-2 tracking-tight', valueStyles[variant])}>
               {typeof value === 'number' ? value.toLocaleString() : value}
             </p>
             {subvalue && (
-              <p className="text-xs text-muted-foreground mt-0.5">{subvalue}</p>
+              <p className="text-sm text-muted-foreground/90 mt-1 font-medium">{subvalue}</p>
             )}
           </CardContent>
         </Card>

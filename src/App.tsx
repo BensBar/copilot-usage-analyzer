@@ -240,24 +240,29 @@ function App() {
         </div>
       </header>
 
-      <div className="border-b bg-muted/30">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
-            <div>
-              <h1 className="text-xl font-semibold tracking-tight text-foreground">
-                {state === 'comparison' ? 'Period Comparison' : 'Usage Analysis'}
-              </h1>
-              {processedData && state !== 'upload' && state !== 'mapping' && (
-                <p className="text-sm text-muted-foreground mt-0.5">
-                  {dataSourceName} • {processedData.metrics.totalSeats.toLocaleString()} seats
-                </p>
-              )}
+      <div className="border-b bg-gradient-to-r from-background via-copilot-green-light/10 to-background">
+        <div className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6">
+          <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+            <div className="flex items-start gap-3">
+              <div className="p-2.5 rounded-lg bg-gradient-to-br from-copilot-green to-copilot-green/80 shadow-sm">
+                <Sparkle className="w-6 h-6 text-white" weight="fill" />
+              </div>
+              <div>
+                <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                  {state === 'comparison' ? 'Period Comparison' : 'Copilot Usage Analysis'}
+                </h1>
+                {processedData && state !== 'upload' && state !== 'mapping' && (
+                  <p className="text-sm text-muted-foreground mt-1.5 font-medium">
+                    {dataSourceName} • {processedData.metrics.totalSeats.toLocaleString()} seats analyzed
+                  </p>
+                )}
+              </div>
             </div>
           </div>
         </div>
       </div>
 
-      <main className="max-w-[1280px] mx-auto px-4 sm:px-6 py-6">
+      <main className="max-w-[1280px] mx-auto px-4 sm:px-6 py-8">
         {state === 'upload' && (
           <div className="flex flex-col items-center justify-center min-h-[55vh]">
             <DropZone
