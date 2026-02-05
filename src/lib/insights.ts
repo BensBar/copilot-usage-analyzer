@@ -1,0 +1,128 @@
+import type { ProcessedData, Insight, RecommendedAction, SurfaceBucket } from './types';
+
+export function generateInsights(data: ProcessedData): Insight[] {
+  const insights: Insight[] = [];
+  const { metrics, hasAuthData } = data;
+
+  if (metrics.totalSeats === 0) {
+    return [{ type: 'info', message: 'No user data available to analyze.' }];
+  }
+
+  const activeRate = metrics.activeRate;
+  if (activeRate >= 70) {
+    insights.push({
+      type: 'success',
+      message: `Copilot active rate is ${activeRate.toFixed(0)}% in the last 30 days. Strong adoption.`,
+    });
+  } else if (activeRate >= 50) {
+    insights.push({
+      type: 'info',
+      message: `Copilot active rate is ${activeRate.toFixed(0)}% in the last 30 days. Room for improvement.`,
+    });
+  } else if (activeRate > 0) {
+    insights.push({
+      type: 'warning',
+      message: `Copilot active rate is ${activeRate.toFixed(0)}% in the last 30 days. Adoption needs attention.`,
+    });
+  }
+
+  if (metrics.dormantUsers > 0) {
+    const dormantPercent = ((metrics.dormantUsers / metrics.totalSeats) * 100).toFixed(0);
+    insights.push({
+      type: metrics.dormantUsers > metrics.totalSeats * 0.2 ? 'danger' : 'warning',
+      message: `${metrics.dormantUsers} seat${metrics.dormantUsers === 1 ? '' : 's'} appear dormant (60+ days inactive), representing ${dormantPercent}% of licenses.`,
+    });
+  }
+
+  const surfaces = Object.entries(metrics.surfaceDistribution)
+    .filter(([key]) => key !== 'Unknown')
+    .sort(([, a], [, b]) => b - a);
+  
+  if (surfaces.length > 0 && surfaces[0][1] > 0) {
+    const [topSurface, count] = surfaces[0];
+    const surfacePercent = ((count / metrics.totalSeats) * 100).toFixed(0);
+    insights.push({
+      type: 'info',
+      message: `Top Copilot surface is ${topSurface} (${surfacePercent}% of users).`,
+    });
+  }
+
+  if (hasAuthData && metrics.authButInactive > 0) {
+    insights.push({
+      type: 'warning',
+      message: `${metrics.authButInactive} user${metrics.authButInactive === 1 ? '' : 's'} authenticated recently but haven't used Copilot. Likely shelfware.`,
+    });
+  }
+
+  const atRiskCount = metrics.cohortCounts['at-risk'];
+  if (atRiskCount > 0) {
+    insights.push({
+      type: 'warning',
+      message: `${atRiskCount} user${atRiskCount === 1 ? '' : 's'} at risk of becoming dormant (31-60 days inactive).`,
+    });
+  }
+
+  const unknownSurfaceCount = metrics.surfaceDistribution['Unknown'];
+  if (unknownSurfaceCount > metrics.totalSeats * 0.1) {
+    insights.push({
+      type: 'info',
+      message: `${unknownSurfaceCount} user${unknownSurfaceCount === 1 ? '' : 's'} with unknown Copilot surface. Consider enriching data.`,
+    });
+  }
+
+  return insights;
+}
+
+export function generateRecommendations(data: ProcessedData): RecommendedAction[] {
+  const actions: RecommendedAction[] = [];
+  const { metrics } = data;
+
+  if (metrics.dormantUsers > 0) {
+    actions.push({
+      title: 'Reclaim dormant seats',
+      description: 'Review users with 60+ days of inactivity. Consider reassigning licenses to active developers or running re-engagement campaigns.',
+      cohort: 'dormant',
+      userCount: metrics.dormantUsers,
+    });
+  }
+
+  if (metrics.cohortCounts['shelfware'] > 0) {
+    actions.push({
+      title: 'Run enablement for likely shelfware',
+      description: 'Users who authenticated but never used Copilot may need onboarding support, IDE setup help, or awareness of Copilot features.',
+      cohort: 'shelfware',
+      userCount: metrics.cohortCounts['shelfware'],
+    });
+  }
+
+  if (metrics.cohortCounts['at-risk'] > 0) {
+    actions.push({
+      title: 'Re-engage at-risk users',
+      description: 'Users inactive for 31-60 days may be experiencing friction. Reach out to understand blockers and provide support.',
+      cohort: 'at-risk',
+      userCount: metrics.cohortCounts['at-risk'],
+    });
+  }
+
+  if (metrics.cohortCounts['data-quality'] > 0) {
+    actions.push({
+      title: 'Address data quality gaps',
+      description: 'Some records have missing or invalid data. Review and clean up to ensure accurate reporting.',
+      cohort: 'data-quality',
+      userCount: metrics.cohortCounts['data-quality'],
+    });
+  }
+
+  return actions;
+}
+
+export function getTopSurface(data: ProcessedData): SurfaceBucket | null {
+  const surfaces = Object.entries(data.metrics.surfaceDistribution)
+    .filter(([key]) => key !== 'Unknown')
+    .sort(([, a], [, b]) => b - a);
+  
+  if (surfaces.length > 0 && surfaces[0][1] > 0) {
+    return surfaces[0][0] as SurfaceBucket;
+  }
+  return null;
+}
