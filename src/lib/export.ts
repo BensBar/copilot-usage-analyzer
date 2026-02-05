@@ -66,39 +66,47 @@ export async function exportDashboardToPNG(elementId: string, filename: string):
     throw new Error('Dashboard element not found');
   }
 
-  const clone = element.cloneNode(true) as HTMLElement;
-  clone.style.position = 'absolute';
-  clone.style.left = '-9999px';
-  clone.style.top = '0';
-  clone.style.width = `${element.offsetWidth}px`;
-  clone.style.backgroundColor = '#ffffff';
-  document.body.appendChild(clone);
-
-  convertOklchToRgb(clone);
-
   const { default: html2canvas } = await import('html2canvas');
   
-  try {
-    const canvas = await html2canvas(clone, {
-      backgroundColor: '#ffffff',
-      scale: 2,
-      logging: false,
-      useCORS: true,
-      allowTaint: true,
-      foreignObjectRendering: false,
-      removeContainer: true,
-    });
+  const rect = element.getBoundingClientRect();
+  
+  const canvas = await html2canvas(element, {
+    backgroundColor: '#ffffff',
+    scale: 2,
+    logging: false,
+    useCORS: true,
+    allowTaint: true,
+    width: rect.width,
+    height: rect.height,
+    windowWidth: document.documentElement.scrollWidth,
+    windowHeight: document.documentElement.scrollHeight,
+    onclone: (clonedDoc) => {
+      const clonedElement = clonedDoc.getElementById(elementId);
+      if (clonedElement) {
+        clonedElement.style.backgroundColor = '#ffffff';
+        convertOklchToRgb(clonedElement);
+        
+        const svgs = clonedElement.querySelectorAll('svg');
+        svgs.forEach(svg => {
+          const rect = svg.getBoundingClientRect();
+          if (!svg.getAttribute('width')) {
+            svg.setAttribute('width', String(rect.width || 300));
+          }
+          if (!svg.getAttribute('height')) {
+            svg.setAttribute('height', String(rect.height || 200));
+          }
+        });
+      }
+    }
+  });
 
-    const dataUrl = canvas.toDataURL('image/png');
-    const a = document.createElement('a');
-    a.href = dataUrl;
-    a.download = filename;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-  } finally {
-    document.body.removeChild(clone);
-  }
+  const dataUrl = canvas.toDataURL('image/png');
+  const a = document.createElement('a');
+  a.href = dataUrl;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
 }
 
 function convertOklchToRgb(element: HTMLElement): void {
