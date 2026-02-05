@@ -1,23 +1,82 @@
-# ✨ Welcome to Your Spark Template!
-You've just launched your brand-new Spark Template Codespace — everything’s fired up and ready for you to explore, build, and create with Spark!
+# Copilot Usage Analyzer
 
-This template is your blank canvas. It comes with a minimal setup to help you get started quickly with Spark development.
+A browser-based dashboard that transforms GitHub Copilot usage CSV data into executive-ready insights, adoption visuals, and actionable user lists. Understand Copilot adoption health in under 60 seconds.
 
-🚀 What's Inside?
-- A clean, minimal Spark environment
-- Pre-configured for local development
-- Ready to scale with your ideas
-  
-🧠 What Can You Do?
+## Features
 
-Right now, this is just a starting point — the perfect place to begin building and testing your Spark applications.
+### CSV Import
+- Drag-and-drop or file picker upload
+- Auto-detection of column headers
+- Manual column mapping for non-standard formats
+- Built-in sample data to explore the dashboard
 
-🧹 Just Exploring?
-No problem! If you were just checking things out and don’t need to keep this code:
+### CSV Comparison Mode
+- Compare two CSVs (baseline vs current) to track adoption over time
+- User status change tracking (new, removed, became active, became dormant)
+- Side-by-side metric comparison with change indicators
 
-- Simply delete your Spark.
-- Everything will be cleaned up — no traces left behind.
+### KPI Dashboard
+- **Total Seats** - Total licensed users
+- **Active** - Users active within the last 30 days
+- **At Risk** - Users inactive for 31-60 days
+- **Dormant** - Users inactive for 60+ days
+- **Shelfware** - Authenticated but never used Copilot
 
-📄 License For Spark Template Resources 
+### Visualizations
+- **Activity Distribution** - Users bucketed by days since last activity
+- **Surface Distribution** - Usage across Chat, IDE, CLI, and GitHub.com
+- **Team Comparison** - Compare adoption rates across departments/teams
 
-The Spark Template files and resources from GitHub are licensed under the terms of the MIT license, Copyright GitHub, Inc.
+### Data Quality Alerts
+- Missing activity dates
+- Unknown surfaces
+- Duplicate users
+- Future dates
+
+### Auto-Generated Insights
+- Plain-language insights about adoption health
+- Team-level trend analysis
+- Actionable recommendations
+
+### Action Center
+- **Reclaim** - Dormant seats for license recovery
+- **Enablement** - At-risk users needing intervention
+- **Data Quality** - Users with data issues to investigate
+
+### Export Options
+- **PNG** - Dashboard snapshot for presentations
+- **PDF** - Formatted report with metrics and visualizations
+- **CSV** - User lists for each cohort
+
+### Customization
+- Configurable activity thresholds
+- Light/dark theme toggle
+
+## Getting Started
+
+```bash
+# Install dependencies
+npm install
+
+# Start development server
+npm run dev
+
+# Build for production
+npm run build
+```
+
+## Tech Stack
+
+- React + TypeScript
+- Vite
+- Tailwind CSS
+- Radix UI components
+- Recharts
+
+## Privacy
+
+All data processing happens entirely in your browser. No data is sent to any server.
+
+## License
+
+MIT License - see [LICENSE](LICENSE) for details.

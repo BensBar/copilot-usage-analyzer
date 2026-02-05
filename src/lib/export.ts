@@ -229,21 +229,110 @@ function downloadFile(content: string | Blob, filename: string, mimeType: string
   const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
   
-  const newWindow = window.open(url, '_blank');
-  if (newWindow) {
-    newWindow.document.title = filename;
-  } else {
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = filename;
-    link.target = '_blank';
-    link.rel = 'noopener noreferrer';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  link.style.display = 'none';
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+  
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function inlineComputedStyles(original: Element, clone: Element): void {
+  const computed = window.getComputedStyle(original);
+  const colorProps = [
+    'color', 'background-color', 'background', 'border-color', 
+    'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color',
+    'outline-color', 'text-decoration-color', 'box-shadow', 'fill', 'stroke'
+  ];
+  
+  if (clone instanceof HTMLElement || clone instanceof SVGElement) {
+    colorProps.forEach(prop => {
+      const value = computed.getPropertyValue(prop);
+      if (value && value !== 'none' && value !== 'transparent') {
+        const rgbValue = convertModernColors(value);
+        if ('style' in clone) {
+          (clone as HTMLElement).style.setProperty(prop, rgbValue, 'important');
+        }
+      }
+    });
   }
   
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  const origChildren = Array.from(original.children);
+  const cloneChildren = Array.from(clone.children);
+  for (let i = 0; i < origChildren.length && i < cloneChildren.length; i++) {
+    inlineComputedStyles(origChildren[i], cloneChildren[i]);
+  }
+}
+
+async function captureElementToCanvas(element: HTMLElement): Promise<HTMLCanvasElement> {
+  const { default: html2canvas } = await import('html2canvas');
+  
+  // Create an off-screen container
+  const container = document.createElement('div');
+  container.style.position = 'absolute';
+  container.style.left = '-99999px';
+  container.style.top = '0';
+  container.style.width = `${element.offsetWidth}px`;
+  document.body.appendChild(container);
+  
+  // Clone and inline all styles
+  const clone = element.cloneNode(true) as HTMLElement;
+  container.appendChild(clone);
+  
+  // Inject RGB CSS variables
+  const styleEl = document.createElement('style');
+  const rootStyles = window.getComputedStyle(document.documentElement);
+  const varNames = [
+    '--background', '--foreground', '--card', '--card-foreground',
+    '--popover', '--popover-foreground', '--primary', '--primary-foreground',
+    '--secondary', '--secondary-foreground', '--muted', '--muted-foreground',
+    '--accent', '--accent-foreground', '--destructive', '--destructive-foreground',
+    '--border', '--input', '--ring', '--chart-1', '--chart-2', '--chart-3',
+    '--chart-4', '--chart-5', '--copilot-green', '--copilot-green-light',
+    '--warning-amber', '--warning-amber-light', '--dormant-coral', '--dormant-coral-light',
+    '--info-blue', '--info-blue-light', '--github-purple', '--github-purple-light',
+    '--header-bg', '--header-fg'
+  ];
+  const cssVars = varNames.map(varName => {
+    const value = rootStyles.getPropertyValue(varName).trim();
+    return value ? `${varName}: ${convertModernColors(value)};` : '';
+  }).filter(Boolean);
+  styleEl.textContent = `:root, * { ${cssVars.join(' ')} }`;
+  container.insertBefore(styleEl, clone);
+  
+  // Inline computed styles with RGB colors
+  inlineComputedStyles(element, clone);
+  
+  // Set explicit background
+  clone.style.backgroundColor = '#ffffff';
+  
+  // Fix SVG dimensions
+  const svgs = clone.querySelectorAll('svg');
+  const originalSvgs = element.querySelectorAll('svg');
+  svgs.forEach((svg, idx) => {
+    const origSvg = originalSvgs[idx];
+    if (origSvg) {
+      const rect = origSvg.getBoundingClientRect();
+      svg.setAttribute('width', String(rect.width || 300));
+      svg.setAttribute('height', String(rect.height || 200));
+    }
+  });
+  
+  try {
+    const canvas = await html2canvas(clone, {
+      backgroundColor: '#ffffff',
+      scale: 2,
+      logging: false,
+      useCORS: true,
+      allowTaint: true,
+    });
+    return canvas;
+  } finally {
+    document.body.removeChild(container);
+  }
 }
 
 export async function exportDashboardToPNG(elementId: string, filename: string): Promise<void> {
@@ -252,39 +341,7 @@ export async function exportDashboardToPNG(elementId: string, filename: string):
     throw new Error('Dashboard element not found');
   }
 
-  const { default: html2canvas } = await import('html2canvas');
-  
-  const rect = element.getBoundingClientRect();
-  
-  const canvas = await html2canvas(element, {
-    backgroundColor: '#ffffff',
-    scale: 2,
-    logging: false,
-    useCORS: true,
-    allowTaint: true,
-    width: rect.width,
-    height: rect.height,
-    windowWidth: document.documentElement.scrollWidth,
-    windowHeight: document.documentElement.scrollHeight,
-    onclone: (clonedDoc, clonedElement) => {
-      injectRgbCssVariables(clonedDoc);
-      
-      clonedElement.style.backgroundColor = '#ffffff';
-      
-      applyRgbStyles(element, clonedElement);
-      
-      const svgs = clonedElement.querySelectorAll('svg');
-      svgs.forEach(svg => {
-        const svgRect = svg.getBoundingClientRect();
-        if (!svg.getAttribute('width')) {
-          svg.setAttribute('width', String(svgRect.width || 300));
-        }
-        if (!svg.getAttribute('height')) {
-          svg.setAttribute('height', String(svgRect.height || 200));
-        }
-      });
-    }
-  });
+  const canvas = await captureElementToCanvas(element);
 
   const dataUrl = canvas.toDataURL('image/png');
   
@@ -297,12 +354,7 @@ export async function exportDashboardToPNG(elementId: string, filename: string):
   }
   const blob = new Blob([ab], { type: mimeString });
   
-  const url = URL.createObjectURL(blob);
-  const newWindow = window.open(url, '_blank');
-  if (newWindow) {
-    newWindow.document.title = filename;
-  }
-  setTimeout(() => URL.revokeObjectURL(url), 10000);
+  downloadFile(blob, filename, mimeString);
 }
 
 export async function exportDashboardToPDF(
@@ -316,39 +368,7 @@ export async function exportDashboardToPDF(
     throw new Error('Dashboard element not found');
   }
 
-  const { default: html2canvas } = await import('html2canvas');
-  
-  const rect = element.getBoundingClientRect();
-  
-  const canvas = await html2canvas(element, {
-    backgroundColor: '#ffffff',
-    scale: 2,
-    logging: false,
-    useCORS: true,
-    allowTaint: true,
-    width: rect.width,
-    height: rect.height,
-    windowWidth: document.documentElement.scrollWidth,
-    windowHeight: document.documentElement.scrollHeight,
-    onclone: (clonedDoc, clonedElement) => {
-      injectRgbCssVariables(clonedDoc);
-      
-      clonedElement.style.backgroundColor = '#ffffff';
-      
-      applyRgbStyles(element, clonedElement);
-      
-      const svgs = clonedElement.querySelectorAll('svg');
-      svgs.forEach(svg => {
-        const svgRect = svg.getBoundingClientRect();
-        if (!svg.getAttribute('width')) {
-          svg.setAttribute('width', String(svgRect.width || 300));
-        }
-        if (!svg.getAttribute('height')) {
-          svg.setAttribute('height', String(svgRect.height || 200));
-        }
-      });
-    }
-  });
+  const canvas = await captureElementToCanvas(element);
 
   const imgWidth = canvas.width;
   const imgHeight = canvas.height;

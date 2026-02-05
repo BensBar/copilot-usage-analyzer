@@ -105,7 +105,7 @@ export function ActionCenter({ users, initialCohort }: ActionCenterProps) {
     const teamLabel = selectedTeam !== 'all' ? `-${selectedTeam.replace(/\s+/g, '-').toLowerCase()}` : '';
     const filename = `copilot-${cohortLabel}${teamLabel}-${new Date().toISOString().split('T')[0]}.csv`;
     exportUsersToCSV(filteredUsers, filename);
-    toast.success('CSV opened in new tab - right-click to save');
+    toast.success('CSV exported successfully');
   };
 
   const cohortCounts = useMemo(() => {

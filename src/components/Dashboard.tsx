@@ -40,7 +40,7 @@ export function Dashboard({ data, onReset, dataSourceName, thresholds }: Dashboa
     setIsExporting(true);
     try {
       await exportDashboardToPNG('dashboard-content', `copilot-dashboard-${new Date().toISOString().split('T')[0]}.png`);
-      toast.success('PNG opened in new tab - right-click to save');
+      toast.success('Dashboard exported as PNG');
     } catch (error) {
       toast.error('Failed to export dashboard');
       console.error(error);
@@ -58,7 +58,7 @@ export function Dashboard({ data, onReset, dataSourceName, thresholds }: Dashboa
         metrics,
         dataSourceName
       );
-      toast.success('PDF opened in new tab - use browser to save');
+      toast.success('Report exported as PDF');
     } catch (error) {
       toast.error('Failed to export PDF report');
       console.error(error);
