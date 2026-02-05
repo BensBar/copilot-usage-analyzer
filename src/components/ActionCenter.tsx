@@ -7,6 +7,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { Input } from '@/components/ui/input';
 import { DownloadSimple, Funnel, MagnifyingGlass, UsersThree } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
+import { toast } from 'sonner';
 import type { CopilotUser, UserCohort } from '@/lib/types';
 import { exportUsersToCSV, formatCohort } from '@/lib/export';
 import { cn } from '@/lib/utils';
@@ -104,6 +105,7 @@ export function ActionCenter({ users, initialCohort }: ActionCenterProps) {
     const teamLabel = selectedTeam !== 'all' ? `-${selectedTeam.replace(/\s+/g, '-').toLowerCase()}` : '';
     const filename = `copilot-${cohortLabel}${teamLabel}-${new Date().toISOString().split('T')[0]}.csv`;
     exportUsersToCSV(filteredUsers, filename);
+    toast.success('CSV opened in new tab - right-click to save');
   };
 
   const cohortCounts = useMemo(() => {

@@ -228,13 +228,22 @@ export function formatCohort(cohort: UserCohort): string {
 function downloadFile(content: string | Blob, filename: string, mimeType: string): void {
   const blob = content instanceof Blob ? content : new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
-  URL.revokeObjectURL(url);
+  
+  const newWindow = window.open(url, '_blank');
+  if (newWindow) {
+    newWindow.document.title = filename;
+  } else {
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = filename;
+    link.target = '_blank';
+    link.rel = 'noopener noreferrer';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  }
+  
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 export async function exportDashboardToPNG(elementId: string, filename: string): Promise<void> {
@@ -278,12 +287,22 @@ export async function exportDashboardToPNG(elementId: string, filename: string):
   });
 
   const dataUrl = canvas.toDataURL('image/png');
-  const a = document.createElement('a');
-  a.href = dataUrl;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+  
+  const byteString = atob(dataUrl.split(',')[1]);
+  const mimeString = dataUrl.split(',')[0].split(':')[1].split(';')[0];
+  const ab = new ArrayBuffer(byteString.length);
+  const ia = new Uint8Array(ab);
+  for (let i = 0; i < byteString.length; i++) {
+    ia[i] = byteString.charCodeAt(i);
+  }
+  const blob = new Blob([ab], { type: mimeString });
+  
+  const url = URL.createObjectURL(blob);
+  const newWindow = window.open(url, '_blank');
+  if (newWindow) {
+    newWindow.document.title = filename;
+  }
+  setTimeout(() => URL.revokeObjectURL(url), 10000);
 }
 
 export async function exportDashboardToPDF(
