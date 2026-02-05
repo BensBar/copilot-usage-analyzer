@@ -8,12 +8,12 @@ interface ActivityChartProps {
 }
 
 const ACTIVITY_COLORS: Record<ActivityBucket, string> = {
-  '0-7': '#3cb371',
-  '8-14': '#5ece5e',
-  '15-30': '#7ed67e',
-  '31-60': '#daa520',
-  '60+': '#cd5c5c',
-  'unknown': '#9ca3af',
+  '0-7': '#2da44e',
+  '8-14': '#57ab5a',
+  '15-30': '#7ee787',
+  '31-60': '#d29922',
+  '60+': '#f85149',
+  'unknown': '#768390',
 };
 
 const ACTIVITY_LABELS: Record<ActivityBucket, string> = {
@@ -37,40 +37,40 @@ export function ActivityDistributionChart({ data }: ActivityChartProps) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.2 }}
+      transition={{ duration: 0.3, delay: 0.15 }}
     >
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">Days Since Last Activity</CardTitle>
+          <CardTitle className="text-sm font-medium text-foreground">Days Since Last Activity</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="h-[200px]">
+          <div className="h-[180px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} layout="vertical" margin={{ left: 10, right: 20 }}>
-                <XAxis type="number" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+              <BarChart data={chartData} layout="vertical" margin={{ left: 5, right: 15 }}>
+                <XAxis type="number" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
                 <YAxis
                   type="category"
                   dataKey="label"
-                  tick={{ fontSize: 11 }}
+                  tick={{ fontSize: 10 }}
                   tickLine={false}
                   axisLine={false}
-                  width={80}
+                  width={70}
                 />
                 <Tooltip
                   content={({ active, payload }) => {
                     if (!active || !payload?.length) return null;
                     const data = payload[0].payload;
                     return (
-                      <div className="bg-popover text-popover-foreground border rounded-md shadow-md px-3 py-2 text-xs">
+                      <div className="bg-popover text-popover-foreground border rounded shadow-lg px-2.5 py-1.5 text-xs">
                         <p className="font-medium">{data.label}</p>
                         <p className="text-muted-foreground">{data.count.toLocaleString()} users</p>
                       </div>
                     );
                   }}
                 />
-                <Bar dataKey="count" radius={[0, 4, 4, 0]} animationDuration={500}>
+                <Bar dataKey="count" radius={[0, 3, 3, 0]} animationDuration={400}>
                   {chartData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}
@@ -89,11 +89,11 @@ interface SurfaceChartProps {
 }
 
 const SURFACE_COLORS: Record<SurfaceBucket, string> = {
-  'Copilot Chat': '#6366f1',
-  'Copilot in the IDE': '#3cb371',
-  'Copilot CLI': '#06b6d4',
-  'Copilot on GitHub.com': '#8b5cf6',
-  'Unknown': '#9ca3af',
+  'Copilot Chat': '#8957e5',
+  'Copilot in the IDE': '#2da44e',
+  'Copilot CLI': '#54aeff',
+  'Copilot on GitHub.com': '#bf8700',
+  'Unknown': '#768390',
 };
 
 export function SurfaceDistributionChart({ data }: SurfaceChartProps) {
@@ -110,7 +110,7 @@ export function SurfaceDistributionChart({ data }: SurfaceChartProps) {
     return (
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">Copilot Surfaces</CardTitle>
+          <CardTitle className="text-sm font-medium text-foreground">Copilot Surfaces</CardTitle>
         </CardHeader>
         <CardContent>
           <p className="text-sm text-muted-foreground py-8 text-center">
@@ -123,40 +123,40 @@ export function SurfaceDistributionChart({ data }: SurfaceChartProps) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.4, delay: 0.3 }}
+      transition={{ duration: 0.3, delay: 0.2 }}
     >
       <Card>
         <CardHeader className="pb-2">
-          <CardTitle className="text-sm font-medium">Copilot Surfaces</CardTitle>
+          <CardTitle className="text-sm font-medium text-foreground">Copilot Surfaces</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="h-[200px]">
+          <div className="h-[180px]">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={chartData} layout="vertical" margin={{ left: 20, right: 20 }}>
-                <XAxis type="number" tick={{ fontSize: 11 }} tickLine={false} axisLine={false} />
+              <BarChart data={chartData} layout="vertical" margin={{ left: 15, right: 15 }}>
+                <XAxis type="number" tick={{ fontSize: 10 }} tickLine={false} axisLine={false} />
                 <YAxis
                   type="category"
                   dataKey="surface"
-                  tick={{ fontSize: 11 }}
+                  tick={{ fontSize: 10 }}
                   tickLine={false}
                   axisLine={false}
-                  width={120}
+                  width={110}
                 />
                 <Tooltip
                   content={({ active, payload }) => {
                     if (!active || !payload?.length) return null;
                     const data = payload[0].payload;
                     return (
-                      <div className="bg-popover text-popover-foreground border rounded-md shadow-md px-3 py-2 text-xs">
+                      <div className="bg-popover text-popover-foreground border rounded shadow-lg px-2.5 py-1.5 text-xs">
                         <p className="font-medium">{data.surface}</p>
                         <p className="text-muted-foreground">{data.count.toLocaleString()} users</p>
                       </div>
                     );
                   }}
                 />
-                <Bar dataKey="count" radius={[0, 4, 4, 0]} animationDuration={500}>
+                <Bar dataKey="count" radius={[0, 3, 3, 0]} animationDuration={400}>
                   {chartData.map((entry, index) => (
                     <Cell key={`cell-${index}`} fill={entry.color} />
                   ))}

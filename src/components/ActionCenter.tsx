@@ -19,17 +19,17 @@ interface ActionCenterProps {
 const COHORT_OPTIONS: { value: UserCohort | 'all'; label: string }[] = [
   { value: 'all', label: 'All Users' },
   { value: 'dormant', label: 'Reclaim Candidates (Dormant)' },
-  { value: 'shelfware', label: 'Enablement Candidates (Shelfware)' },
+  { value: 'shelfware', label: 'Enablement Candidates' },
   { value: 'at-risk', label: 'At Risk Users' },
   { value: 'active', label: 'Active Users' },
   { value: 'data-quality', label: 'Data Quality Issues' },
 ];
 
 const cohortBadgeStyles: Record<UserCohort, string> = {
-  active: 'bg-copilot-green-light text-copilot-green border-copilot-green/30',
-  'at-risk': 'bg-warning-amber-light text-warning-amber border-warning-amber/30',
-  dormant: 'bg-dormant-coral-light text-dormant-coral border-dormant-coral/30',
-  shelfware: 'bg-warning-amber-light text-warning-amber border-warning-amber/30',
+  active: 'bg-copilot-green-light text-copilot-green border-copilot-green/20',
+  'at-risk': 'bg-warning-amber-light text-warning-amber border-warning-amber/20',
+  dormant: 'bg-dormant-coral-light text-dormant-coral border-dormant-coral/20',
+  shelfware: 'bg-warning-amber-light text-warning-amber border-warning-amber/20',
   'data-quality': 'bg-muted text-muted-foreground border-border',
 };
 
@@ -122,28 +122,26 @@ export function ActionCenter({ users, initialCohort }: ActionCenterProps) {
 
   return (
     <motion.div
-      initial={{ opacity: 0, y: 20 }}
+      initial={{ opacity: 0, y: 15 }}
       animate={{ opacity: 1, y: 0 }}
-      transition={{ duration: 0.3 }}
+      transition={{ duration: 0.25 }}
     >
       <Card>
         <CardHeader className="pb-4">
-          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-            <CardTitle className="text-lg font-semibold">Action Center</CardTitle>
-            <div className="flex items-center gap-2">
-              <Button variant="outline" size="sm" onClick={handleExport} disabled={filteredUsers.length === 0}>
-                <DownloadSimple className="w-4 h-4 mr-2" />
-                Export CSV
-              </Button>
-            </div>
+          <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+            <CardTitle className="text-sm font-medium text-foreground">Action Center</CardTitle>
+            <Button variant="outline" size="sm" onClick={handleExport} disabled={filteredUsers.length === 0}>
+              <DownloadSimple className="w-4 h-4 mr-1.5" />
+              Export CSV
+            </Button>
           </div>
         </CardHeader>
         <CardContent>
           <div className="flex flex-col sm:flex-row gap-3 mb-4">
             <div className="flex items-center gap-2 flex-1">
-              <Funnel className="w-4 h-4 text-muted-foreground" />
+              <Funnel className="w-4 h-4 text-muted-foreground flex-shrink-0" />
               <Select value={selectedCohort} onValueChange={(v) => setSelectedCohort(v as UserCohort | 'all')}>
-                <SelectTrigger className="w-full sm:w-[280px]">
+                <SelectTrigger className="w-full sm:w-[260px] text-sm">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -157,9 +155,9 @@ export function ActionCenter({ users, initialCohort }: ActionCenterProps) {
             </div>
             {hasDepartmentData && (
               <div className="flex items-center gap-2">
-                <UsersThree className="w-4 h-4 text-muted-foreground" />
+                <UsersThree className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                 <Select value={selectedTeam} onValueChange={setSelectedTeam}>
-                  <SelectTrigger className="w-full sm:w-[180px]">
+                  <SelectTrigger className="w-full sm:w-[160px] text-sm">
                     <SelectValue placeholder="All Teams" />
                   </SelectTrigger>
                   <SelectContent>
@@ -173,45 +171,45 @@ export function ActionCenter({ users, initialCohort }: ActionCenterProps) {
                 </Select>
               </div>
             )}
-            <div className="relative flex-1 max-w-sm">
-              <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+            <div className="relative flex-1 max-w-xs">
+              <MagnifyingGlass className="absolute left-2.5 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
                 placeholder="Search users..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="pl-9"
+                className="pl-8 text-sm"
                 id="search-users"
               />
             </div>
           </div>
 
-          <div className="border rounded-lg overflow-hidden">
+          <div className="border rounded-md overflow-hidden">
             <Table>
               <TableHeader>
-                <TableRow>
+                <TableRow className="bg-muted/30">
                   <TableHead
-                    className="cursor-pointer hover:bg-muted/50"
+                    className="cursor-pointer hover:bg-muted/50 text-xs font-medium"
                     onClick={() => handleSort('identifier')}
                   >
                     User {sortField === 'identifier' && (sortDirection === 'asc' ? '↑' : '↓')}
                   </TableHead>
                   {hasDepartmentData && (
                     <TableHead
-                      className="cursor-pointer hover:bg-muted/50"
+                      className="cursor-pointer hover:bg-muted/50 text-xs font-medium"
                       onClick={() => handleSort('department')}
                     >
                       Team {sortField === 'department' && (sortDirection === 'asc' ? '↑' : '↓')}
                     </TableHead>
                   )}
                   <TableHead
-                    className="cursor-pointer hover:bg-muted/50"
+                    className="cursor-pointer hover:bg-muted/50 text-xs font-medium"
                     onClick={() => handleSort('daysSinceActivity')}
                   >
                     Days Inactive {sortField === 'daysSinceActivity' && (sortDirection === 'asc' ? '↑' : '↓')}
                   </TableHead>
-                  <TableHead>Surface</TableHead>
+                  <TableHead className="text-xs font-medium">Surface</TableHead>
                   <TableHead
-                    className="cursor-pointer hover:bg-muted/50"
+                    className="cursor-pointer hover:bg-muted/50 text-xs font-medium"
                     onClick={() => handleSort('cohort')}
                   >
                     Status {sortField === 'cohort' && (sortDirection === 'asc' ? '↑' : '↓')}
@@ -221,33 +219,34 @@ export function ActionCenter({ users, initialCohort }: ActionCenterProps) {
               <TableBody>
                 {filteredUsers.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={hasDepartmentData ? 5 : 4} className="text-center text-muted-foreground py-8">
+                    <TableCell colSpan={hasDepartmentData ? 5 : 4} className="text-center text-muted-foreground py-8 text-sm">
                       No users match the current filters
                     </TableCell>
                   </TableRow>
                 ) : (
                   filteredUsers.slice(0, 100).map((user) => (
-                    <TableRow key={user.id}>
-                      <TableCell className="font-mono text-sm">{user.identifier}</TableCell>
+                    <TableRow key={user.id} className="hover:bg-muted/30">
+                      <TableCell className="font-mono text-xs">{user.identifier}</TableCell>
                       {hasDepartmentData && (
-                        <TableCell className="text-sm">{user.department || '—'}</TableCell>
+                        <TableCell className="text-xs">{user.department || '—'}</TableCell>
                       )}
                       <TableCell>
                         {user.daysSinceActivity !== null ? (
                           <span className={cn(
+                            'text-xs font-medium',
                             user.daysSinceActivity <= 30 && 'text-copilot-green',
                             user.daysSinceActivity > 30 && user.daysSinceActivity <= 60 && 'text-warning-amber',
                             user.daysSinceActivity > 60 && 'text-dormant-coral'
                           )}>
-                            {user.daysSinceActivity} days
+                            {user.daysSinceActivity}d
                           </span>
                         ) : (
-                          <span className="text-muted-foreground">—</span>
+                          <span className="text-muted-foreground text-xs">—</span>
                         )}
                       </TableCell>
-                      <TableCell className="text-sm">{user.surfaceBucket}</TableCell>
+                      <TableCell className="text-xs">{user.surfaceBucket}</TableCell>
                       <TableCell>
-                        <Badge variant="outline" className={cn('text-xs', cohortBadgeStyles[user.cohort])}>
+                        <Badge variant="outline" className={cn('text-[10px] font-normal', cohortBadgeStyles[user.cohort])}>
                           {formatCohort(user.cohort)}
                         </Badge>
                       </TableCell>

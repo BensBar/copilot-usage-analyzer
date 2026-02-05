@@ -100,3 +100,31 @@ export interface RecommendedAction {
   cohort: UserCohort;
   userCount: number;
 }
+
+export interface ComparisonData {
+  baselineName: string;
+  currentName: string;
+  baselineDate: Date;
+  currentDate: Date;
+  baselineMetrics: DashboardMetrics;
+  currentMetrics: DashboardMetrics;
+  changes: MetricChanges;
+  userChanges: UserStatusChanges;
+}
+
+export interface MetricChanges {
+  totalSeatsChange: number;
+  activeUsersChange: number;
+  inactiveUsersChange: number;
+  dormantUsersChange: number;
+  activeRateChange: number;
+}
+
+export interface UserStatusChanges {
+  newUsers: string[];
+  removedUsers: string[];
+  becameActive: string[];
+  becameDormant: string[];
+  improved: string[];
+  declined: string[];
+}

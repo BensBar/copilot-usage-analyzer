@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
-import { Image, ArrowCounterClockwise, File } from '@phosphor-icons/react';
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from '@/components/ui/dropdown-menu';
+import { Image, ArrowCounterClockwise, File, CaretDown, FilePdf } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
 import { KPICard, KPIGrid } from './KPICard';
 import { ActivityDistributionChart, SurfaceDistributionChart } from './Charts';
@@ -10,7 +11,7 @@ import { ActionCenter } from './ActionCenter';
 import { DataQualityAlerts } from './DataQualityAlerts';
 import { TrendComparison } from './TrendComparison';
 import { generateInsights, generateRecommendations } from '@/lib/insights';
-import { exportDashboardToPNG } from '@/lib/export';
+import { exportDashboardToPNG, exportDashboardToPDF } from '@/lib/export';
 import { toast } from 'sonner';
 import type { ProcessedData, UserCohort } from '@/lib/types';
 
@@ -38,9 +39,27 @@ export function Dashboard({ data, onReset, dataSourceName }: DashboardProps) {
     setIsExporting(true);
     try {
       await exportDashboardToPNG('dashboard-content', `copilot-dashboard-${new Date().toISOString().split('T')[0]}.png`);
-      toast.success('Dashboard exported successfully');
+      toast.success('Dashboard exported as PNG');
     } catch (error) {
       toast.error('Failed to export dashboard');
+      console.error(error);
+    } finally {
+      setIsExporting(false);
+    }
+  };
+
+  const handleExportPDF = async () => {
+    setIsExporting(true);
+    try {
+      await exportDashboardToPDF(
+        'dashboard-content',
+        `copilot-report-${new Date().toISOString().split('T')[0]}.pdf`,
+        metrics,
+        dataSourceName
+      );
+      toast.success('Report exported as PDF');
+    } catch (error) {
+      toast.error('Failed to export PDF report');
       console.error(error);
     } finally {
       setIsExporting(false);
@@ -51,23 +70,37 @@ export function Dashboard({ data, onReset, dataSourceName }: DashboardProps) {
     <motion.div
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="space-y-6"
+      className="space-y-5"
     >
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Copilot Usage Analysis</h1>
-          <p className="text-sm text-muted-foreground flex items-center gap-2">
-            <File className="w-4 h-4" weight="duotone" />
-            <span className="font-medium">{dataSourceName}</span>
-            <span className="text-muted-foreground/60">•</span>
-            {metrics.totalSeats.toLocaleString()} total seats analyzed
-          </p>
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <File className="w-4 h-4" weight="duotone" />
+          <span className="font-mono text-xs bg-muted px-2 py-0.5 rounded">{dataSourceName}</span>
         </div>
         <div className="flex items-center gap-2">
-          <Button variant="outline" size="sm" onClick={handleExportPNG} disabled={isExporting}>
-            <Image className="w-4 h-4 mr-2" />
-            {isExporting ? 'Exporting...' : 'Export PNG'}
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="sm" disabled={isExporting}>
+                {isExporting ? (
+                  <div className="w-4 h-4 border-2 border-foreground/30 border-t-foreground rounded-full animate-spin mr-2" />
+                ) : (
+                  <Image className="w-4 h-4 mr-2" />
+                )}
+                Export
+                <CaretDown className="w-3 h-3 ml-1" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem onClick={handleExportPNG}>
+                <Image className="w-4 h-4 mr-2" />
+                Export as PNG
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={handleExportPDF}>
+                <FilePdf className="w-4 h-4 mr-2" />
+                Export as PDF
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           <Button variant="ghost" size="sm" onClick={onReset}>
             <ArrowCounterClockwise className="w-4 h-4 mr-2" />
             New Analysis
@@ -78,14 +111,14 @@ export function Dashboard({ data, onReset, dataSourceName }: DashboardProps) {
       {warnings.length > 0 && <DataQualityAlerts warnings={warnings} />}
 
       <Tabs value={activeTab} onValueChange={setActiveTab}>
-        <TabsList>
-          <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
-          {hasDepartmentData && <TabsTrigger value="teams">Team Trends</TabsTrigger>}
-          <TabsTrigger value="actions">Action Center</TabsTrigger>
+        <TabsList className="bg-muted/50 p-1">
+          <TabsTrigger value="dashboard" className="text-xs">Overview</TabsTrigger>
+          {hasDepartmentData && <TabsTrigger value="teams" className="text-xs">Teams</TabsTrigger>}
+          <TabsTrigger value="actions" className="text-xs">Actions</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="dashboard" className="mt-6 space-y-6">
-          <div id="dashboard-content" className="space-y-6 bg-background p-1">
+        <TabsContent value="dashboard" className="mt-5 space-y-5">
+          <div id="dashboard-content" className="space-y-5 bg-background p-1">
             <KPIGrid>
               <KPICard
                 label="Total Seats"
@@ -144,12 +177,12 @@ export function Dashboard({ data, onReset, dataSourceName }: DashboardProps) {
         </TabsContent>
 
         {hasDepartmentData && (
-          <TabsContent value="teams" className="mt-6">
+          <TabsContent value="teams" className="mt-5">
             <TrendComparison teamMetrics={teamMetrics} />
           </TabsContent>
         )}
 
-        <TabsContent value="actions" className="mt-6">
+        <TabsContent value="actions" className="mt-5">
           <ActionCenter users={data.users} initialCohort={selectedCohort} />
         </TabsContent>
       </Tabs>

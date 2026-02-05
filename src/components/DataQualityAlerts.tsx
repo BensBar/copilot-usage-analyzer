@@ -11,12 +11,12 @@ export function DataQualityAlerts({ warnings }: DataQualityAlertsProps) {
   if (warnings.length === 0) return null;
 
   return (
-    <Alert className="bg-warning-amber-light border-warning-amber/30">
+    <Alert className="bg-warning-amber-light/50 border-warning-amber/20">
       <WarningCircle className="w-4 h-4 text-warning-amber" weight="duotone" />
       <AlertDescription className="flex flex-wrap items-center gap-2">
-        <span className="text-sm font-medium text-warning-amber">Data quality warnings:</span>
+        <span className="text-xs font-medium text-warning-amber">Data quality:</span>
         {warnings.map((warning, index) => (
-          <Badge key={index} variant="outline" className="text-xs bg-background">
+          <Badge key={index} variant="outline" className="text-[10px] bg-background font-normal">
             {warning.message}
           </Badge>
         ))}
