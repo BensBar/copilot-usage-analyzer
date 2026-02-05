@@ -1,5 +1,78 @@
 import type { CopilotUser, UserCohort, DashboardMetrics } from './types';
 
+function oklchToRgb(oklchStr: string): string {
+  const match = oklchStr.match(/oklch\(([\d.]+)\s+([\d.]+)\s+([\d.]+)(?:\s*\/\s*([\d.%]+))?\)/i);
+  if (!match) return oklchStr;
+  
+  const L = parseFloat(match[1]);
+  const C = parseFloat(match[2]);
+  const H = parseFloat(match[3]);
+  const alpha = match[4] ? (match[4].includes('%') ? parseFloat(match[4]) / 100 : parseFloat(match[4])) : 1;
+  
+  const a_ = C * Math.cos(H * Math.PI / 180);
+  const b_ = C * Math.sin(H * Math.PI / 180);
+  
+  const l_ = L + 0.3963377774 * a_ + 0.2158037573 * b_;
+  const m_ = L - 0.1055613458 * a_ - 0.0638541728 * b_;
+  const s_ = L - 0.0894841775 * a_ - 1.2914855480 * b_;
+  
+  const l = l_ * l_ * l_;
+  const m = m_ * m_ * m_;
+  const s = s_ * s_ * s_;
+  
+  let r = +4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * s;
+  let g = -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * s;
+  let b = -0.0041960863 * l - 0.7034186147 * m + 1.7076147010 * s;
+  
+  r = Math.max(0, Math.min(1, r));
+  g = Math.max(0, Math.min(1, g));
+  b = Math.max(0, Math.min(1, b));
+  
+  const toSRGB = (c: number) => {
+    return c <= 0.0031308 ? 12.92 * c : 1.055 * Math.pow(c, 1/2.4) - 0.055;
+  };
+  
+  r = Math.round(toSRGB(r) * 255);
+  g = Math.round(toSRGB(g) * 255);
+  b = Math.round(toSRGB(b) * 255);
+  
+  if (alpha < 1) {
+    return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+  }
+  return `rgb(${r}, ${g}, ${b})`;
+}
+
+function convertOklchInStyles(element: HTMLElement): void {
+  const processElement = (el: Element) => {
+    if (el instanceof HTMLElement || el instanceof SVGElement) {
+      const computed = window.getComputedStyle(el);
+      const colorProps = [
+        'color', 'backgroundColor', 'borderColor', 'borderTopColor',
+        'borderRightColor', 'borderBottomColor', 'borderLeftColor',
+        'outlineColor', 'textDecorationColor', 'fill', 'stroke'
+      ];
+      
+      colorProps.forEach(prop => {
+        const value = computed.getPropertyValue(prop.replace(/([A-Z])/g, '-$1').toLowerCase());
+        if (value && value.includes('oklch')) {
+          const converted = oklchToRgb(value);
+          if (el instanceof HTMLElement) {
+            el.style.setProperty(prop.replace(/([A-Z])/g, '-$1').toLowerCase(), converted, 'important');
+          }
+        }
+      });
+      
+      if (el instanceof HTMLElement && el.style.cssText) {
+        el.style.cssText = el.style.cssText.replace(/oklch\([^)]+\)/gi, (match) => oklchToRgb(match));
+      }
+    }
+    
+    Array.from(el.children).forEach(child => processElement(child));
+  };
+  
+  processElement(element);
+}
+
 export function exportUsersToCSV(users: CopilotUser[], filename: string): void {
   const hasDepartmentData = users.some(u => u.department !== null);
   
@@ -89,15 +162,16 @@ export async function exportDashboardToPNG(elementId: string, filename: string):
         
         removeStyleSheets(clonedDoc);
         applyInlineStyles(clonedElement, styleMap, elementId);
+        convertOklchInStyles(clonedElement);
         
         const svgs = clonedElement.querySelectorAll('svg');
         svgs.forEach(svg => {
-          const rect = svg.getBoundingClientRect();
+          const svgRect = svg.getBoundingClientRect();
           if (!svg.getAttribute('width')) {
-            svg.setAttribute('width', String(rect.width || 300));
+            svg.setAttribute('width', String(svgRect.width || 300));
           }
           if (!svg.getAttribute('height')) {
-            svg.setAttribute('height', String(rect.height || 200));
+            svg.setAttribute('height', String(svgRect.height || 200));
           }
         });
       }
@@ -147,6 +221,7 @@ export async function exportDashboardToPDF(
         
         removeStyleSheets(clonedDoc);
         applyInlineStyles(clonedElement, styleMap, elementId);
+        convertOklchInStyles(clonedElement);
         
         const svgs = clonedElement.querySelectorAll('svg');
         svgs.forEach(svg => {
