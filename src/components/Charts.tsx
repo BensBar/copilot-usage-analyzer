@@ -8,12 +8,12 @@ interface ActivityChartProps {
 }
 
 const ACTIVITY_COLORS: Record<ActivityBucket, string> = {
-  '0-7': 'oklch(0.62 0.17 150)',
-  '8-14': 'oklch(0.70 0.13 150)',
-  '15-30': 'oklch(0.75 0.10 150)',
-  '31-60': 'oklch(0.75 0.15 85)',
-  '60+': 'oklch(0.60 0.18 30)',
-  'unknown': 'oklch(0.70 0.02 250)',
+  '0-7': '#3cb371',
+  '8-14': '#5ece5e',
+  '15-30': '#7ed67e',
+  '31-60': '#daa520',
+  '60+': '#cd5c5c',
+  'unknown': '#9ca3af',
 };
 
 const ACTIVITY_LABELS: Record<ActivityBucket, string> = {
@@ -89,11 +89,11 @@ interface SurfaceChartProps {
 }
 
 const SURFACE_COLORS: Record<SurfaceBucket, string> = {
-  'Copilot Chat': 'oklch(0.60 0.15 250)',
-  'Copilot in the IDE': 'oklch(0.62 0.17 150)',
-  'Copilot CLI': 'oklch(0.65 0.12 200)',
-  'Copilot on GitHub.com': 'oklch(0.70 0.10 280)',
-  'Unknown': 'oklch(0.70 0.02 250)',
+  'Copilot Chat': '#6366f1',
+  'Copilot in the IDE': '#3cb371',
+  'Copilot CLI': '#06b6d4',
+  'Copilot on GitHub.com': '#8b5cf6',
+  'Unknown': '#9ca3af',
 };
 
 export function SurfaceDistributionChart({ data }: SurfaceChartProps) {
