@@ -1,6 +1,7 @@
-import type { ProcessedData, Insight, RecommendedAction, SurfaceBucket } from './types';
+import type { ProcessedData, Insight, RecommendedAction, SurfaceBucket, ThresholdSettings } from './types';
+import { DEFAULT_THRESHOLDS } from './types';
 
-export function generateInsights(data: ProcessedData): Insight[] {
+export function generateInsights(data: ProcessedData, thresholds: ThresholdSettings = DEFAULT_THRESHOLDS): Insight[] {
   const insights: Insight[] = [];
   const { metrics, hasAuthData, hasDepartmentData, teamMetrics } = data;
 
@@ -12,17 +13,17 @@ export function generateInsights(data: ProcessedData): Insight[] {
   if (activeRate >= 70) {
     insights.push({
       type: 'success',
-      message: `Copilot active rate is ${activeRate.toFixed(0)}% in the last 30 days. Strong adoption.`,
+      message: `Copilot active rate is ${activeRate.toFixed(0)}% in the last ${thresholds.activeMaxDays} days. Strong adoption.`,
     });
   } else if (activeRate >= 50) {
     insights.push({
       type: 'info',
-      message: `Copilot active rate is ${activeRate.toFixed(0)}% in the last 30 days. Room for improvement.`,
+      message: `Copilot active rate is ${activeRate.toFixed(0)}% in the last ${thresholds.activeMaxDays} days. Room for improvement.`,
     });
   } else if (activeRate > 0) {
     insights.push({
       type: 'warning',
-      message: `Copilot active rate is ${activeRate.toFixed(0)}% in the last 30 days. Adoption needs attention.`,
+      message: `Copilot active rate is ${activeRate.toFixed(0)}% in the last ${thresholds.activeMaxDays} days. Adoption needs attention.`,
     });
   }
 
@@ -30,7 +31,7 @@ export function generateInsights(data: ProcessedData): Insight[] {
     const dormantPercent = ((metrics.dormantUsers / metrics.totalSeats) * 100).toFixed(0);
     insights.push({
       type: metrics.dormantUsers > metrics.totalSeats * 0.2 ? 'danger' : 'warning',
-      message: `${metrics.dormantUsers} seat${metrics.dormantUsers === 1 ? '' : 's'} appear dormant (60+ days inactive), representing ${dormantPercent}% of licenses.`,
+      message: `${metrics.dormantUsers} seat${metrics.dormantUsers === 1 ? '' : 's'} appear dormant (${thresholds.atRiskMaxDays}+ days inactive), representing ${dormantPercent}% of licenses.`,
     });
   }
 
@@ -58,7 +59,7 @@ export function generateInsights(data: ProcessedData): Insight[] {
   if (atRiskCount > 0) {
     insights.push({
       type: 'warning',
-      message: `${atRiskCount} user${atRiskCount === 1 ? '' : 's'} at risk of becoming dormant (31-60 days inactive).`,
+      message: `${atRiskCount} user${atRiskCount === 1 ? '' : 's'} at risk of becoming dormant (${thresholds.activeMaxDays + 1}-${thresholds.atRiskMaxDays} days inactive).`,
     });
   }
 
@@ -94,14 +95,14 @@ export function generateInsights(data: ProcessedData): Insight[] {
   return insights;
 }
 
-export function generateRecommendations(data: ProcessedData): RecommendedAction[] {
+export function generateRecommendations(data: ProcessedData, thresholds: ThresholdSettings = DEFAULT_THRESHOLDS): RecommendedAction[] {
   const actions: RecommendedAction[] = [];
   const { metrics } = data;
 
   if (metrics.dormantUsers > 0) {
     actions.push({
       title: 'Reclaim dormant seats',
-      description: 'Review users with 60+ days of inactivity. Consider reassigning licenses to active developers or running re-engagement campaigns.',
+      description: `Review users with ${thresholds.atRiskMaxDays}+ days of inactivity. Consider reassigning licenses to active developers or running re-engagement campaigns.`,
       cohort: 'dormant',
       userCount: metrics.dormantUsers,
     });
@@ -119,7 +120,7 @@ export function generateRecommendations(data: ProcessedData): RecommendedAction[
   if (metrics.cohortCounts['at-risk'] > 0) {
     actions.push({
       title: 'Re-engage at-risk users',
-      description: 'Users inactive for 31-60 days may be experiencing friction. Reach out to understand blockers and provide support.',
+      description: `Users inactive for ${thresholds.activeMaxDays + 1}-${thresholds.atRiskMaxDays} days may be experiencing friction. Reach out to understand blockers and provide support.`,
       cohort: 'at-risk',
       userCount: metrics.cohortCounts['at-risk'],
     });

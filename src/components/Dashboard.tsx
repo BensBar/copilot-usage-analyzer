@@ -13,22 +13,23 @@ import { TrendComparison } from './TrendComparison';
 import { generateInsights, generateRecommendations } from '@/lib/insights';
 import { exportDashboardToPNG, exportDashboardToPDF } from '@/lib/export';
 import { toast } from 'sonner';
-import type { ProcessedData, UserCohort } from '@/lib/types';
+import type { ProcessedData, UserCohort, ThresholdSettings } from '@/lib/types';
 
 interface DashboardProps {
   data: ProcessedData;
   onReset: () => void;
   dataSourceName: string;
+  thresholds: ThresholdSettings;
 }
 
-export function Dashboard({ data, onReset, dataSourceName }: DashboardProps) {
+export function Dashboard({ data, onReset, dataSourceName, thresholds }: DashboardProps) {
   const [activeTab, setActiveTab] = useState('dashboard');
   const [selectedCohort, setSelectedCohort] = useState<UserCohort | undefined>();
   const [isExporting, setIsExporting] = useState(false);
 
   const { metrics, warnings, hasAuthData, hasDepartmentData, teamMetrics } = data;
-  const insights = generateInsights(data);
-  const recommendations = generateRecommendations(data);
+  const insights = generateInsights(data, thresholds);
+  const recommendations = generateRecommendations(data, thresholds);
 
   const handleActionClick = (cohort: string) => {
     setSelectedCohort(cohort as UserCohort);
@@ -127,26 +128,26 @@ export function Dashboard({ data, onReset, dataSourceName }: DashboardProps) {
                 index={0}
               />
               <KPICard
-                label="Active (30d)"
+                label={`Active (${thresholds.activeMaxDays}d)`}
                 value={metrics.activeUsers}
                 subvalue={`${metrics.activeRate.toFixed(0)}% active rate`}
-                tooltip="Users who have used Copilot within the last 30 days. Active rate = active users / users with activity data."
+                tooltip={`Users who have used Copilot within the last ${thresholds.activeMaxDays} days. Active rate = active users / users with activity data.`}
                 variant="success"
                 onClick={() => handleActionClick('active')}
                 index={1}
               />
               <KPICard
-                label="Inactive (30+d)"
+                label={`Inactive (${thresholds.activeMaxDays}+d)`}
                 value={metrics.inactiveUsers}
-                tooltip="Users who haven't used Copilot for more than 30 days but less than 60 days."
+                tooltip={`Users who haven't used Copilot for more than ${thresholds.activeMaxDays} days but less than ${thresholds.atRiskMaxDays} days.`}
                 variant={metrics.inactiveUsers > 0 ? 'warning' : 'default'}
                 onClick={() => handleActionClick('at-risk')}
                 index={2}
               />
               <KPICard
-                label="Dormant (60+d)"
+                label={`Dormant (${thresholds.atRiskMaxDays}+d)`}
                 value={metrics.dormantUsers}
-                tooltip="Users with no Copilot activity for 60+ days. Consider reclaiming these licenses or running re-engagement campaigns."
+                tooltip={`Users with no Copilot activity for ${thresholds.atRiskMaxDays}+ days. Consider reclaiming these licenses or running re-engagement campaigns.`}
                 variant={metrics.dormantUsers > 0 ? 'danger' : 'default'}
                 onClick={() => handleActionClick('dormant')}
                 index={3}
@@ -155,7 +156,7 @@ export function Dashboard({ data, onReset, dataSourceName }: DashboardProps) {
                 <KPICard
                   label="Auth but Inactive"
                   value={metrics.authButInactive}
-                  tooltip="Users who authenticated to Copilot in the last 30 days but have no usage activity. These are likely shelfware candidates who may need onboarding support."
+                  tooltip={`Users who authenticated to Copilot in the last ${thresholds.recentAuthDays} days but have no usage activity. These are likely shelfware candidates who may need onboarding support.`}
                   variant={metrics.authButInactive > 0 ? 'warning' : 'default'}
                   onClick={() => handleActionClick('shelfware')}
                   index={4}

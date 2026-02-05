@@ -1,3 +1,15 @@
+export interface ThresholdSettings {
+  activeMaxDays: number;
+  atRiskMaxDays: number;
+  recentAuthDays: number;
+}
+
+export const DEFAULT_THRESHOLDS: ThresholdSettings = {
+  activeMaxDays: 30,
+  atRiskMaxDays: 60,
+  recentAuthDays: 30,
+};
+
 export interface CopilotUser {
   id: string;
   identifier: string;

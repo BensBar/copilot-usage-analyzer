@@ -5,11 +5,13 @@ import { ColumnMapper } from '@/components/ColumnMapper';
 import { Dashboard } from '@/components/Dashboard';
 import { ComparisonDashboard } from '@/components/ComparisonDashboard';
 import { ThemeToggle } from '@/components/ThemeToggle';
+import { ThresholdSettings } from '@/components/ThresholdSettings';
 import { parseCSV, autoDetectColumns, isMappingComplete, getMappingConfidence } from '@/lib/csv-parser';
 import { processData } from '@/lib/data-processor';
 import { compareDatasets } from '@/lib/comparison';
 import { generateSampleCSV, getSampleMapping } from '@/lib/sample-data';
-import type { ParsedCSV, ColumnMapping, ProcessedData, ComparisonData } from '@/lib/types';
+import type { ParsedCSV, ColumnMapping, ProcessedData, ComparisonData, ThresholdSettings as ThresholdSettingsType } from '@/lib/types';
+import { DEFAULT_THRESHOLDS } from '@/lib/types';
 import { Sparkle, GitBranch, House } from '@phosphor-icons/react';
 
 type AppState = 'upload' | 'mapping' | 'dashboard' | 'comparison';
@@ -23,15 +25,26 @@ function App() {
   const [processedData, setProcessedData] = useState<ProcessedData | null>(null);
   const [comparisonData, setComparisonData] = useState<ComparisonData | null>(null);
   const [dataSourceName, setDataSourceName] = useState<string>('Sample Data');
+  const [thresholds, setThresholds] = useState<ThresholdSettingsType>(DEFAULT_THRESHOLDS);
+  const [currentMapping, setCurrentMapping] = useState<ColumnMapping | null>(null);
 
   useEffect(() => {
     const sampleCSV = generateSampleCSV();
     const sampleMapping = getSampleMapping();
-    const data = processData(sampleCSV, sampleMapping);
+    const data = processData(sampleCSV, sampleMapping, thresholds);
     setParsedCSV(sampleCSV);
+    setCurrentMapping(sampleMapping);
     setProcessedData(data);
     setDataSourceName('Sample Data');
   }, []);
+
+  const handleThresholdChange = useCallback((newThresholds: ThresholdSettingsType) => {
+    setThresholds(newThresholds);
+    if (parsedCSV && currentMapping) {
+      const data = processData(parsedCSV, currentMapping, newThresholds);
+      setProcessedData(data);
+    }
+  }, [parsedCSV, currentMapping]);
 
   const handleFileSelect = useCallback(async (file: File) => {
     setIsProcessing(true);
@@ -54,8 +67,9 @@ function App() {
       const confidence = getMappingConfidence(detectedMapping);
 
       if (isMappingComplete(detectedMapping) && confidence >= 80) {
-        const data = processData(csv, detectedMapping);
+        const data = processData(csv, detectedMapping, thresholds);
         setProcessedData(data);
+        setCurrentMapping(detectedMapping);
         setComparisonData(null);
         setState('dashboard');
       } else {
@@ -68,7 +82,7 @@ function App() {
     } finally {
       setIsProcessing(false);
     }
-  }, []);
+  }, [thresholds]);
 
   const handleCompareFiles = useCallback(async (baselineFile: File, currentFile: File) => {
     setIsProcessing(true);
@@ -90,16 +104,16 @@ function App() {
       }
 
       const baselineMapping = autoDetectColumns(baselineCSV.headers);
-      const currentMapping = autoDetectColumns(currentCSV.headers);
+      const detectedCurrentMapping = autoDetectColumns(currentCSV.headers);
 
-      if (!isMappingComplete(baselineMapping) || !isMappingComplete(currentMapping)) {
+      if (!isMappingComplete(baselineMapping) || !isMappingComplete(detectedCurrentMapping)) {
         setError('Could not auto-detect required columns in one or both files');
         setIsProcessing(false);
         return;
       }
 
-      const baselineData = processData(baselineCSV, baselineMapping);
-      const currentData = processData(currentCSV, currentMapping);
+      const baselineData = processData(baselineCSV, baselineMapping, thresholds);
+      const currentData = processData(currentCSV, detectedCurrentMapping, thresholds);
 
       const comparison = compareDatasets(
         baselineData,
@@ -110,6 +124,7 @@ function App() {
 
       setComparisonData(comparison);
       setProcessedData(currentData);
+      setCurrentMapping(detectedCurrentMapping);
       setDataSourceName(`Comparison: ${baselineFile.name} → ${currentFile.name}`);
       setState('comparison');
     } catch (err) {
@@ -118,15 +133,16 @@ function App() {
     } finally {
       setIsProcessing(false);
     }
-  }, []);
+  }, [thresholds]);
 
   const handleMappingConfirm = useCallback((confirmedMapping: ColumnMapping) => {
     if (!parsedCSV) return;
 
     setIsProcessing(true);
     try {
-      const data = processData(parsedCSV, confirmedMapping);
+      const data = processData(parsedCSV, confirmedMapping, thresholds);
       setProcessedData(data);
+      setCurrentMapping(confirmedMapping);
       setComparisonData(null);
       setState('dashboard');
     } catch (err) {
@@ -136,7 +152,7 @@ function App() {
     } finally {
       setIsProcessing(false);
     }
-  }, [parsedCSV]);
+  }, [parsedCSV, thresholds]);
 
   const handleMappingCancel = useCallback(() => {
     setParsedCSV(null);
@@ -148,15 +164,16 @@ function App() {
   const handleReset = useCallback(() => {
     const sampleCSV = generateSampleCSV();
     const sampleMapping = getSampleMapping();
-    const data = processData(sampleCSV, sampleMapping);
+    const data = processData(sampleCSV, sampleMapping, thresholds);
     setParsedCSV(sampleCSV);
     setMapping(null);
+    setCurrentMapping(sampleMapping);
     setProcessedData(data);
     setComparisonData(null);
     setError(null);
     setDataSourceName('Sample Data');
     setState('upload');
-  }, []);
+  }, [thresholds]);
 
   const handleBackToDashboard = useCallback(() => {
     if (processedData) {
@@ -217,6 +234,7 @@ function App() {
             )}
           </nav>
           <div className="flex items-center gap-3">
+            <ThresholdSettings thresholds={thresholds} onChange={handleThresholdChange} />
             <ThemeToggle />
           </div>
         </div>
@@ -264,11 +282,11 @@ function App() {
         )}
 
         {state === 'dashboard' && processedData && (
-          <Dashboard data={processedData} onReset={handleReset} dataSourceName={dataSourceName} />
+          <Dashboard data={processedData} onReset={handleReset} dataSourceName={dataSourceName} thresholds={thresholds} />
         )}
 
         {state === 'comparison' && comparisonData && (
-          <ComparisonDashboard comparison={comparisonData} />
+          <ComparisonDashboard comparison={comparisonData} thresholds={thresholds} />
         )}
       </main>
 

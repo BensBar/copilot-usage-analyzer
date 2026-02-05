@@ -4,15 +4,16 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { TrendUp, TrendDown, Minus, ArrowRight, UserPlus, UserMinus, CheckCircle, Warning } from '@phosphor-icons/react';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, Cell, Legend } from 'recharts';
 import { motion } from 'framer-motion';
-import type { ComparisonData } from '@/lib/types';
+import type { ComparisonData, ThresholdSettings } from '@/lib/types';
 import { getComparisonInsights } from '@/lib/comparison';
 import { cn } from '@/lib/utils';
 
 interface ComparisonDashboardProps {
   comparison: ComparisonData;
+  thresholds: ThresholdSettings;
 }
 
-export function ComparisonDashboard({ comparison }: ComparisonDashboardProps) {
+export function ComparisonDashboard({ comparison, thresholds }: ComparisonDashboardProps) {
   const { baselineName, currentName, baselineMetrics, currentMetrics, changes, userChanges } = comparison;
   const insights = getComparisonInsights(comparison);
 
@@ -23,7 +24,7 @@ export function ComparisonDashboard({ comparison }: ComparisonDashboardProps) {
       current: currentMetrics.totalSeats,
     },
     {
-      metric: 'Active (30d)',
+      metric: `Active (${thresholds.activeMaxDays}d)`,
       baseline: baselineMetrics.activeUsers,
       current: currentMetrics.activeUsers,
     },
@@ -33,7 +34,7 @@ export function ComparisonDashboard({ comparison }: ComparisonDashboardProps) {
       current: currentMetrics.inactiveUsers,
     },
     {
-      metric: 'Dormant (60+d)',
+      metric: `Dormant (${thresholds.atRiskMaxDays}+d)`,
       baseline: baselineMetrics.dormantUsers,
       current: currentMetrics.dormantUsers,
     },
@@ -78,21 +79,21 @@ export function ComparisonDashboard({ comparison }: ComparisonDashboardProps) {
           change={changes.totalSeatsChange}
         />
         <ComparisonMetricCard
-          label="Active (30d)"
+          label={`Active (${thresholds.activeMaxDays}d)`}
           baseline={baselineMetrics.activeUsers}
           current={currentMetrics.activeUsers}
           change={changes.activeUsersChange}
           highlight
         />
         <ComparisonMetricCard
-          label="Inactive (30+d)"
+          label={`Inactive (${thresholds.activeMaxDays}+d)`}
           baseline={baselineMetrics.inactiveUsers}
           current={currentMetrics.inactiveUsers}
           change={changes.inactiveUsersChange}
           invertColors
         />
         <ComparisonMetricCard
-          label="Dormant (60+d)"
+          label={`Dormant (${thresholds.atRiskMaxDays}+d)`}
           baseline={baselineMetrics.dormantUsers}
           current={currentMetrics.dormantUsers}
           change={changes.dormantUsersChange}

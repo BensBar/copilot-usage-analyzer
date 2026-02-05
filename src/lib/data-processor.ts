@@ -10,7 +10,9 @@ import type {
   DataQualityWarning,
   DashboardMetrics,
   TeamMetrics,
+  ThresholdSettings,
 } from './types';
+import { DEFAULT_THRESHOLDS } from './types';
 
 const SURFACE_MAPPINGS: Record<string, SurfaceBucket> = {
   'chat': 'Copilot Chat',
@@ -100,38 +102,40 @@ function getDaysSince(date: Date | null, now: Date): number | null {
   return Math.floor(diffMs / (1000 * 60 * 60 * 24));
 }
 
-function getActivityBucket(days: number | null): ActivityBucket {
+function getActivityBucket(days: number | null, thresholds: ThresholdSettings = DEFAULT_THRESHOLDS): ActivityBucket {
   if (days === null) return 'unknown';
   if (days <= 7) return '0-7';
   if (days <= 14) return '8-14';
-  if (days <= 30) return '15-30';
-  if (days <= 60) return '31-60';
+  if (days <= thresholds.activeMaxDays) return '15-30';
+  if (days <= thresholds.atRiskMaxDays) return '31-60';
   return '60+';
 }
 
 function getCohort(
   daysSinceActivity: number | null,
   daysSinceAuth: number | null,
-  hasDataQualityIssues: boolean
+  hasDataQualityIssues: boolean,
+  thresholds: ThresholdSettings = DEFAULT_THRESHOLDS
 ): UserCohort {
   if (hasDataQualityIssues && daysSinceActivity === null) {
     return 'data-quality';
   }
   
-  if (daysSinceAuth !== null && daysSinceAuth <= 30 && 
-      (daysSinceActivity === null || daysSinceActivity > 60)) {
+  if (daysSinceAuth !== null && daysSinceAuth <= thresholds.recentAuthDays && 
+      (daysSinceActivity === null || daysSinceActivity > thresholds.atRiskMaxDays)) {
     return 'shelfware';
   }
   
   if (daysSinceActivity === null) return 'data-quality';
-  if (daysSinceActivity <= 30) return 'active';
-  if (daysSinceActivity <= 60) return 'at-risk';
+  if (daysSinceActivity <= thresholds.activeMaxDays) return 'active';
+  if (daysSinceActivity <= thresholds.atRiskMaxDays) return 'at-risk';
   return 'dormant';
 }
 
 export function processData(
   csv: ParsedCSV,
-  mapping: ColumnMapping
+  mapping: ColumnMapping,
+  thresholds: ThresholdSettings = DEFAULT_THRESHOLDS
 ): ProcessedData {
   const now = new Date();
   const seenIdentifiers = new Set<string>();
@@ -189,9 +193,9 @@ export function processData(
       department,
       daysSinceActivity,
       daysSinceAuth,
-      activityBucket: getActivityBucket(daysSinceActivity),
+      activityBucket: getActivityBucket(daysSinceActivity, thresholds),
       surfaceBucket,
-      cohort: getCohort(daysSinceActivity, daysSinceAuth, dataQualityIssues.includes('missing-activity-date')),
+      cohort: getCohort(daysSinceActivity, daysSinceAuth, dataQualityIssues.includes('missing-activity-date'), thresholds),
       dataQualityIssues,
     });
   }
@@ -230,9 +234,9 @@ export function processData(
     });
   }
 
-  const metrics = computeMetrics(users, mapping.lastAuthenticated !== null);
+  const metrics = computeMetrics(users, mapping.lastAuthenticated !== null, thresholds);
   const hasDepartmentData = mapping.department !== null && users.some(u => u.department !== null);
-  const teamMetrics = hasDepartmentData ? computeTeamMetrics(users) : [];
+  const teamMetrics = hasDepartmentData ? computeTeamMetrics(users, thresholds) : [];
 
   return {
     users,
@@ -244,7 +248,7 @@ export function processData(
   };
 }
 
-function computeMetrics(users: CopilotUser[], hasAuthData: boolean): DashboardMetrics {
+function computeMetrics(users: CopilotUser[], hasAuthData: boolean, thresholds: ThresholdSettings = DEFAULT_THRESHOLDS): DashboardMetrics {
   const totalSeats = users.length;
   
   const activityDistribution: Record<ActivityBucket, number> = {
@@ -283,18 +287,18 @@ function computeMetrics(users: CopilotUser[], hasAuthData: boolean): DashboardMe
     cohortCounts[user.cohort]++;
 
     if (user.daysSinceActivity !== null) {
-      if (user.daysSinceActivity <= 30) {
+      if (user.daysSinceActivity <= thresholds.activeMaxDays) {
         activeUsers++;
       } else {
         inactiveUsers++;
-        if (user.daysSinceActivity > 60) {
+        if (user.daysSinceActivity > thresholds.atRiskMaxDays) {
           dormantUsers++;
         }
       }
     }
 
-    if (hasAuthData && user.daysSinceAuth !== null && user.daysSinceAuth <= 30) {
-      if (user.daysSinceActivity === null || user.daysSinceActivity > 30) {
+    if (hasAuthData && user.daysSinceAuth !== null && user.daysSinceAuth <= thresholds.recentAuthDays) {
+      if (user.daysSinceActivity === null || user.daysSinceActivity > thresholds.activeMaxDays) {
         authButInactive++;
       }
     }
@@ -316,7 +320,7 @@ function computeMetrics(users: CopilotUser[], hasAuthData: boolean): DashboardMe
   };
 }
 
-function computeTeamMetrics(users: CopilotUser[]): TeamMetrics[] {
+function computeTeamMetrics(users: CopilotUser[], thresholds: ThresholdSettings = DEFAULT_THRESHOLDS): TeamMetrics[] {
   const teamMap = new Map<string, CopilotUser[]>();
   
   for (const user of users) {
@@ -372,11 +376,11 @@ function computeTeamMetrics(users: CopilotUser[]): TeamMetrics[] {
         usersWithActivity++;
         totalDaysSinceActivity += user.daysSinceActivity;
         
-        if (user.daysSinceActivity <= 30) {
+        if (user.daysSinceActivity <= thresholds.activeMaxDays) {
           activeUsers++;
         } else {
           inactiveUsers++;
-          if (user.daysSinceActivity > 60) {
+          if (user.daysSinceActivity > thresholds.atRiskMaxDays) {
             dormantUsers++;
           }
         }
