@@ -8,7 +8,7 @@ A browser-based dashboard that transforms GitHub Copilot usage CSV data into exe
 3. **Actionable** - Every visualization leads to exportable action lists
 
 **Complexity Level**: Light Application (multiple features with basic state)
-- CSV parsing, column mapping, metrics computation, multiple views (dashboard, action center), and export functionality - all client-side without backend dependencies.
+- CSV parsing, column mapping, metrics computation, multiple views (dashboard, team trends, action center), and export functionality - all client-side without backend dependencies.
 
 ## Essential Features
 
@@ -20,10 +20,10 @@ A browser-based dashboard that transforms GitHub Copilot usage CSV data into exe
 - **Success criteria**: CSV parsed and validated within 2 seconds for files under 10MB
 
 ### 2. Column Mapping Interface
-- **Functionality**: When headers don't match expected patterns, present mapping UI
+- **Functionality**: When headers don't match expected patterns, present mapping UI with department/team field
 - **Purpose**: Handle varied CSV exports from different Copilot data sources
 - **Trigger**: Headers fail auto-detection confidence threshold
-- **Progression**: Show detected columns → User maps to required fields → Confirm → Process
+- **Progression**: Show detected columns → User maps to required fields (including optional department) → Confirm → Process
 - **Success criteria**: User can complete mapping in under 30 seconds
 
 ### 3. Data Quality Warnings
@@ -55,21 +55,33 @@ A browser-based dashboard that transforms GitHub Copilot usage CSV data into exe
 - **Success criteria**: Surface breakdown clear at a glance
 
 ### 7. Insights & Narrative Section
-- **Functionality**: Auto-generated plain-language insights about adoption health
+- **Functionality**: Auto-generated plain-language insights about adoption health, including team-level trends
 - **Purpose**: Provide executive-ready talking points
 - **Trigger**: Generated after metrics computation
 - **Progression**: Read key findings → Copy insights → Use in reports
 - **Success criteria**: 3-5 actionable insights generated automatically
 
-### 8. Action Center Lists
-- **Functionality**: Filterable tables for Reclaim, Enablement, and Data Quality cohorts
+### 8. Team Trend Comparison (NEW)
+- **Functionality**: Compare adoption metrics across departments/teams with trend indicators
+- **Purpose**: Identify high-performing and struggling teams for targeted interventions
+- **Trigger**: Navigate to Team Trends tab (visible when department data is present)
+- **Progression**: View comparison chart → Sort by size/active rate/trend → Select team for details → View radar analysis
+- **Features**:
+  - Horizontal bar chart comparing active rates across teams
+  - Team cards with trend indicators (improving, stable, declining)
+  - Detailed team view with activity distribution and radar chart
+  - Team insights summary showing top/bottom performers
+- **Success criteria**: Identify teams needing attention in under 15 seconds
+
+### 9. Action Center Lists
+- **Functionality**: Filterable tables for Reclaim, Enablement, and Data Quality cohorts with team filtering
 - **Purpose**: Turn insights into specific user-level actions
 - **Trigger**: Navigate to Action Center tab or click KPI tile
-- **Progression**: Select cohort → Filter/sort → Select users → Export CSV
+- **Progression**: Select cohort → Filter by team → Filter/sort → Select users → Export CSV
 - **Success criteria**: Find and export target users in under 30 seconds
 
-### 9. Export Capabilities
-- **Functionality**: Export cohort CSVs and dashboard PNG snapshot
+### 10. Export Capabilities
+- **Functionality**: Export cohort CSVs (including department data) and dashboard PNG snapshot
 - **Purpose**: Enable reporting workflows and license reclamation processes
 - **Trigger**: Click export buttons in Action Center or Dashboard
 - **Progression**: Click export → File downloads immediately
@@ -81,6 +93,8 @@ A browser-based dashboard that transforms GitHub Copilot usage CSV data into exe
 - **Malformed rows**: Skip with warning count, process valid rows
 - **All users dormant**: Show appropriate messaging, emphasize enablement actions
 - **No authentication data**: Hide auth-related KPIs gracefully, adjust insights
+- **No department data**: Hide Team Trends tab, show standard dashboard
+- **Single department**: Show Team Trends but note limited comparison value
 - **Duplicate users**: Dedupe by identifier, show warning count
 - **Future dates**: Flag as data quality issue, exclude from calculations
 - **Very large files**: Show progress indicator, process in chunks if needed

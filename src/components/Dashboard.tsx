@@ -8,6 +8,7 @@ import { ActivityDistributionChart, SurfaceDistributionChart } from './Charts';
 import { InsightsPanel } from './InsightsPanel';
 import { ActionCenter } from './ActionCenter';
 import { DataQualityAlerts } from './DataQualityAlerts';
+import { TrendComparison } from './TrendComparison';
 import { generateInsights, generateRecommendations } from '@/lib/insights';
 import { exportDashboardToPNG } from '@/lib/export';
 import { toast } from 'sonner';
@@ -23,7 +24,7 @@ export function Dashboard({ data, onReset }: DashboardProps) {
   const [selectedCohort, setSelectedCohort] = useState<UserCohort | undefined>();
   const [isExporting, setIsExporting] = useState(false);
 
-  const { metrics, warnings, hasAuthData } = data;
+  const { metrics, warnings, hasAuthData, hasDepartmentData, teamMetrics } = data;
   const insights = generateInsights(data);
   const recommendations = generateRecommendations(data);
 
@@ -75,6 +76,7 @@ export function Dashboard({ data, onReset }: DashboardProps) {
       <Tabs value={activeTab} onValueChange={setActiveTab}>
         <TabsList>
           <TabsTrigger value="dashboard">Dashboard</TabsTrigger>
+          {hasDepartmentData && <TabsTrigger value="teams">Team Trends</TabsTrigger>}
           <TabsTrigger value="actions">Action Center</TabsTrigger>
         </TabsList>
 
@@ -136,6 +138,12 @@ export function Dashboard({ data, onReset }: DashboardProps) {
             />
           </div>
         </TabsContent>
+
+        {hasDepartmentData && (
+          <TabsContent value="teams" className="mt-6">
+            <TrendComparison teamMetrics={teamMetrics} />
+          </TabsContent>
+        )}
 
         <TabsContent value="actions" className="mt-6">
           <ActionCenter users={data.users} initialCohort={selectedCohort} />

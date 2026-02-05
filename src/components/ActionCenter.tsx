@@ -5,7 +5,7 @@ import { Badge } from '@/components/ui/badge';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { Input } from '@/components/ui/input';
-import { DownloadSimple, Funnel, MagnifyingGlass } from '@phosphor-icons/react';
+import { DownloadSimple, Funnel, MagnifyingGlass, UsersThree } from '@phosphor-icons/react';
 import { motion } from 'framer-motion';
 import type { CopilotUser, UserCohort } from '@/lib/types';
 import { exportUsersToCSV, formatCohort } from '@/lib/export';
@@ -35,9 +35,20 @@ const cohortBadgeStyles: Record<UserCohort, string> = {
 
 export function ActionCenter({ users, initialCohort }: ActionCenterProps) {
   const [selectedCohort, setSelectedCohort] = useState<UserCohort | 'all'>(initialCohort || 'all');
+  const [selectedTeam, setSelectedTeam] = useState<string>('all');
   const [searchQuery, setSearchQuery] = useState('');
-  const [sortField, setSortField] = useState<'identifier' | 'daysSinceActivity' | 'cohort'>('daysSinceActivity');
+  const [sortField, setSortField] = useState<'identifier' | 'daysSinceActivity' | 'cohort' | 'department'>('daysSinceActivity');
   const [sortDirection, setSortDirection] = useState<'asc' | 'desc'>('desc');
+
+  const teams = useMemo(() => {
+    const teamSet = new Set<string>();
+    users.forEach(u => {
+      if (u.department) teamSet.add(u.department);
+    });
+    return Array.from(teamSet).sort();
+  }, [users]);
+
+  const hasDepartmentData = teams.length > 0;
 
   const filteredUsers = useMemo(() => {
     let result = users;
@@ -46,9 +57,16 @@ export function ActionCenter({ users, initialCohort }: ActionCenterProps) {
       result = result.filter(u => u.cohort === selectedCohort);
     }
 
+    if (selectedTeam !== 'all') {
+      result = result.filter(u => u.department === selectedTeam);
+    }
+
     if (searchQuery) {
       const query = searchQuery.toLowerCase();
-      result = result.filter(u => u.identifier.toLowerCase().includes(query));
+      result = result.filter(u => 
+        u.identifier.toLowerCase().includes(query) ||
+        (u.department && u.department.toLowerCase().includes(query))
+      );
     }
 
     result = [...result].sort((a, b) => {
@@ -61,12 +79,16 @@ export function ActionCenter({ users, initialCohort }: ActionCenterProps) {
         comparison = aVal - bVal;
       } else if (sortField === 'cohort') {
         comparison = a.cohort.localeCompare(b.cohort);
+      } else if (sortField === 'department') {
+        const aVal = a.department ?? '';
+        const bVal = b.department ?? '';
+        comparison = aVal.localeCompare(bVal);
       }
       return sortDirection === 'asc' ? comparison : -comparison;
     });
 
     return result;
-  }, [users, selectedCohort, searchQuery, sortField, sortDirection]);
+  }, [users, selectedCohort, selectedTeam, searchQuery, sortField, sortDirection]);
 
   const handleSort = (field: typeof sortField) => {
     if (sortField === field) {
@@ -79,22 +101,24 @@ export function ActionCenter({ users, initialCohort }: ActionCenterProps) {
 
   const handleExport = () => {
     const cohortLabel = selectedCohort === 'all' ? 'all-users' : selectedCohort;
-    const filename = `copilot-${cohortLabel}-${new Date().toISOString().split('T')[0]}.csv`;
+    const teamLabel = selectedTeam !== 'all' ? `-${selectedTeam.replace(/\s+/g, '-').toLowerCase()}` : '';
+    const filename = `copilot-${cohortLabel}${teamLabel}-${new Date().toISOString().split('T')[0]}.csv`;
     exportUsersToCSV(filteredUsers, filename);
   };
 
   const cohortCounts = useMemo(() => {
+    const baseUsers = selectedTeam !== 'all' ? users.filter(u => u.department === selectedTeam) : users;
     const counts: Record<UserCohort | 'all', number> = {
-      all: users.length,
+      all: baseUsers.length,
       active: 0,
       'at-risk': 0,
       dormant: 0,
       shelfware: 0,
       'data-quality': 0,
     };
-    users.forEach(u => counts[u.cohort]++);
+    baseUsers.forEach(u => counts[u.cohort]++);
     return counts;
-  }, [users]);
+  }, [users, selectedTeam]);
 
   return (
     <motion.div
@@ -131,6 +155,24 @@ export function ActionCenter({ users, initialCohort }: ActionCenterProps) {
                 </SelectContent>
               </Select>
             </div>
+            {hasDepartmentData && (
+              <div className="flex items-center gap-2">
+                <UsersThree className="w-4 h-4 text-muted-foreground" />
+                <Select value={selectedTeam} onValueChange={setSelectedTeam}>
+                  <SelectTrigger className="w-full sm:w-[180px]">
+                    <SelectValue placeholder="All Teams" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="all">All Teams</SelectItem>
+                    {teams.map(team => (
+                      <SelectItem key={team} value={team}>
+                        {team}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
             <div className="relative flex-1 max-w-sm">
               <MagnifyingGlass className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
               <Input
@@ -153,6 +195,14 @@ export function ActionCenter({ users, initialCohort }: ActionCenterProps) {
                   >
                     User {sortField === 'identifier' && (sortDirection === 'asc' ? '↑' : '↓')}
                   </TableHead>
+                  {hasDepartmentData && (
+                    <TableHead
+                      className="cursor-pointer hover:bg-muted/50"
+                      onClick={() => handleSort('department')}
+                    >
+                      Team {sortField === 'department' && (sortDirection === 'asc' ? '↑' : '↓')}
+                    </TableHead>
+                  )}
                   <TableHead
                     className="cursor-pointer hover:bg-muted/50"
                     onClick={() => handleSort('daysSinceActivity')}
@@ -171,7 +221,7 @@ export function ActionCenter({ users, initialCohort }: ActionCenterProps) {
               <TableBody>
                 {filteredUsers.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={4} className="text-center text-muted-foreground py-8">
+                    <TableCell colSpan={hasDepartmentData ? 5 : 4} className="text-center text-muted-foreground py-8">
                       No users match the current filters
                     </TableCell>
                   </TableRow>
@@ -179,6 +229,9 @@ export function ActionCenter({ users, initialCohort }: ActionCenterProps) {
                   filteredUsers.slice(0, 100).map((user) => (
                     <TableRow key={user.id}>
                       <TableCell className="font-mono text-sm">{user.identifier}</TableCell>
+                      {hasDepartmentData && (
+                        <TableCell className="text-sm">{user.department || '—'}</TableCell>
+                      )}
                       <TableCell>
                         {user.daysSinceActivity !== null ? (
                           <span className={cn(

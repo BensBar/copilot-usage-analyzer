@@ -1,8 +1,11 @@
 import type { CopilotUser, UserCohort } from './types';
 
 export function exportUsersToCSV(users: CopilotUser[], filename: string): void {
+  const hasDepartmentData = users.some(u => u.department !== null);
+  
   const headers = [
     'Identifier',
+    ...(hasDepartmentData ? ['Department'] : []),
     'Last Activity',
     'Days Since Activity',
     'Last Authenticated',
@@ -15,6 +18,7 @@ export function exportUsersToCSV(users: CopilotUser[], filename: string): void {
 
   const rows = users.map(user => [
     user.identifier,
+    ...(hasDepartmentData ? [user.department || ''] : []),
     user.lastActivity?.toISOString().split('T')[0] || '',
     user.daysSinceActivity?.toString() || '',
     user.lastAuthenticated?.toISOString().split('T')[0] || '',

@@ -9,6 +9,7 @@ import type {
   DataQualityIssue,
   DataQualityWarning,
   DashboardMetrics,
+  TeamMetrics,
 } from './types';
 
 const SURFACE_MAPPINGS: Record<string, SurfaceBucket> = {
@@ -158,6 +159,7 @@ export function processData(
     const lastActivity = mapping.lastActivity ? parseDate(row[mapping.lastActivity]) : null;
     const lastAuthenticated = mapping.lastAuthenticated ? parseDate(row[mapping.lastAuthenticated]) : null;
     const lastSurface = mapping.lastSurface ? row[mapping.lastSurface] : null;
+    const department = mapping.department ? row[mapping.department]?.trim() || null : null;
 
     if (!lastActivity) {
       missingActivityCount++;
@@ -184,6 +186,7 @@ export function processData(
       lastActivity,
       lastAuthenticated,
       lastSurface,
+      department,
       daysSinceActivity,
       daysSinceAuth,
       activityBucket: getActivityBucket(daysSinceActivity),
@@ -228,12 +231,16 @@ export function processData(
   }
 
   const metrics = computeMetrics(users, mapping.lastAuthenticated !== null);
+  const hasDepartmentData = mapping.department !== null && users.some(u => u.department !== null);
+  const teamMetrics = hasDepartmentData ? computeTeamMetrics(users) : [];
 
   return {
     users,
     metrics,
     warnings,
     hasAuthData: mapping.lastAuthenticated !== null,
+    hasDepartmentData,
+    teamMetrics,
   };
 }
 
@@ -307,4 +314,104 @@ function computeMetrics(users: CopilotUser[], hasAuthData: boolean): DashboardMe
     surfaceDistribution,
     cohortCounts,
   };
+}
+
+function computeTeamMetrics(users: CopilotUser[]): TeamMetrics[] {
+  const teamMap = new Map<string, CopilotUser[]>();
+  
+  for (const user of users) {
+    const team = user.department || 'Unassigned';
+    if (!teamMap.has(team)) {
+      teamMap.set(team, []);
+    }
+    teamMap.get(team)!.push(user);
+  }
+
+  const teamMetrics: TeamMetrics[] = [];
+
+  for (const [name, teamUsers] of teamMap) {
+    const totalSeats = teamUsers.length;
+    
+    const activityDistribution: Record<ActivityBucket, number> = {
+      '0-7': 0,
+      '8-14': 0,
+      '15-30': 0,
+      '31-60': 0,
+      '60+': 0,
+      'unknown': 0,
+    };
+
+    const surfaceDistribution: Record<SurfaceBucket, number> = {
+      'Copilot Chat': 0,
+      'Copilot in the IDE': 0,
+      'Copilot CLI': 0,
+      'Copilot on GitHub.com': 0,
+      'Unknown': 0,
+    };
+
+    const cohortCounts: Record<UserCohort, number> = {
+      'active': 0,
+      'at-risk': 0,
+      'dormant': 0,
+      'shelfware': 0,
+      'data-quality': 0,
+    };
+
+    let activeUsers = 0;
+    let inactiveUsers = 0;
+    let dormantUsers = 0;
+    let totalDaysSinceActivity = 0;
+    let usersWithActivity = 0;
+
+    for (const user of teamUsers) {
+      activityDistribution[user.activityBucket]++;
+      surfaceDistribution[user.surfaceBucket]++;
+      cohortCounts[user.cohort]++;
+
+      if (user.daysSinceActivity !== null) {
+        usersWithActivity++;
+        totalDaysSinceActivity += user.daysSinceActivity;
+        
+        if (user.daysSinceActivity <= 30) {
+          activeUsers++;
+        } else {
+          inactiveUsers++;
+          if (user.daysSinceActivity > 60) {
+            dormantUsers++;
+          }
+        }
+      }
+    }
+
+    const activeRate = usersWithActivity > 0 ? (activeUsers / usersWithActivity) * 100 : 0;
+    const avgDaysSinceActivity = usersWithActivity > 0 ? totalDaysSinceActivity / usersWithActivity : 0;
+
+    const recentlyActiveRatio = (activityDistribution['0-7'] + activityDistribution['8-14']) / Math.max(totalSeats, 1);
+    const dormantRatio = (activityDistribution['60+']) / Math.max(totalSeats, 1);
+    
+    let trend: 'improving' | 'stable' | 'declining';
+    if (recentlyActiveRatio > 0.5 && dormantRatio < 0.1) {
+      trend = 'improving';
+    } else if (dormantRatio > 0.3 || activeRate < 40) {
+      trend = 'declining';
+    } else {
+      trend = 'stable';
+    }
+
+    teamMetrics.push({
+      name,
+      totalSeats,
+      activeUsers,
+      inactiveUsers,
+      dormantUsers,
+      activeRate,
+      avgDaysSinceActivity,
+      activityDistribution,
+      surfaceDistribution,
+      cohortCounts,
+      trend,
+    });
+  }
+
+  return teamMetrics.sort((a, b) => b.totalSeats - a.totalSeats);
 }

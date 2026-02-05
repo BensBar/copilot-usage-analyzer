@@ -98,12 +98,27 @@ const SURFACE_PATTERNS = [
   /copilot[_\s-]?editor/i,
 ];
 
+const DEPARTMENT_PATTERNS = [
+  /^department$/i,
+  /^team$/i,
+  /^group$/i,
+  /^org$/i,
+  /^organization$/i,
+  /^division$/i,
+  /^unit$/i,
+  /^squad$/i,
+  /^business[_\s-]?unit$/i,
+  /^cost[_\s-]?center$/i,
+  /^dept$/i,
+];
+
 export function autoDetectColumns(headers: string[]): ColumnMapping {
   const mapping: ColumnMapping = {
     identifier: null,
     lastActivity: null,
     lastAuthenticated: null,
     lastSurface: null,
+    department: null,
   };
 
   for (const header of headers) {
@@ -123,6 +138,10 @@ export function autoDetectColumns(headers: string[]): ColumnMapping {
     
     if (!mapping.lastSurface && SURFACE_PATTERNS.some(p => p.test(normalizedHeader))) {
       mapping.lastSurface = header;
+    }
+    
+    if (!mapping.department && DEPARTMENT_PATTERNS.some(p => p.test(normalizedHeader))) {
+      mapping.department = header;
     }
   }
 

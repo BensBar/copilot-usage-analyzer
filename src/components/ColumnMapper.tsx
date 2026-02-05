@@ -35,6 +35,11 @@ const FIELD_LABELS: Record<keyof ColumnMapping, { label: string; required: boole
     required: false,
     description: 'Which Copilot product was used',
   },
+  department: {
+    label: 'Department / Team',
+    required: false,
+    description: 'Team or department grouping for trend comparison',
+  },
 };
 
 export function ColumnMapper({ csv, initialMapping, onConfirm, onCancel }: ColumnMapperProps) {

@@ -2,7 +2,7 @@ import type { ProcessedData, Insight, RecommendedAction, SurfaceBucket } from '.
 
 export function generateInsights(data: ProcessedData): Insight[] {
   const insights: Insight[] = [];
-  const { metrics, hasAuthData } = data;
+  const { metrics, hasAuthData, hasDepartmentData, teamMetrics } = data;
 
   if (metrics.totalSeats === 0) {
     return [{ type: 'info', message: 'No user data available to analyze.' }];
@@ -68,6 +68,27 @@ export function generateInsights(data: ProcessedData): Insight[] {
       type: 'info',
       message: `${unknownSurfaceCount} user${unknownSurfaceCount === 1 ? '' : 's'} with unknown Copilot surface. Consider enriching data.`,
     });
+  }
+
+  if (hasDepartmentData && teamMetrics.length > 0) {
+    const decliningTeams = teamMetrics.filter(t => t.trend === 'declining');
+    const improvingTeams = teamMetrics.filter(t => t.trend === 'improving');
+    
+    if (decliningTeams.length > 0) {
+      const worstTeam = decliningTeams.sort((a, b) => a.activeRate - b.activeRate)[0];
+      insights.push({
+        type: 'warning',
+        message: `${decliningTeams.length} team${decliningTeams.length === 1 ? '' : 's'} showing declining trends. ${worstTeam.name} has the lowest active rate (${Math.round(worstTeam.activeRate)}%).`,
+      });
+    }
+    
+    if (improvingTeams.length > 0) {
+      const bestTeam = improvingTeams.sort((a, b) => b.activeRate - a.activeRate)[0];
+      insights.push({
+        type: 'success',
+        message: `${improvingTeams.length} team${improvingTeams.length === 1 ? '' : 's'} showing improving trends. ${bestTeam.name} leads with ${Math.round(bestTeam.activeRate)}% active rate.`,
+      });
+    }
   }
 
   return insights;

@@ -4,6 +4,7 @@ export interface CopilotUser {
   lastActivity: Date | null;
   lastAuthenticated: Date | null;
   lastSurface: string | null;
+  department: string | null;
   daysSinceActivity: number | null;
   daysSinceAuth: number | null;
   activityBucket: ActivityBucket;
@@ -39,6 +40,7 @@ export interface ColumnMapping {
   lastActivity: string | null;
   lastAuthenticated: string | null;
   lastSurface: string | null;
+  department: string | null;
 }
 
 export interface ParsedCSV {
@@ -57,6 +59,8 @@ export interface ProcessedData {
   metrics: DashboardMetrics;
   warnings: DataQualityWarning[];
   hasAuthData: boolean;
+  hasDepartmentData: boolean;
+  teamMetrics: TeamMetrics[];
 }
 
 export interface DashboardMetrics {
@@ -69,6 +73,20 @@ export interface DashboardMetrics {
   activityDistribution: Record<ActivityBucket, number>;
   surfaceDistribution: Record<SurfaceBucket, number>;
   cohortCounts: Record<UserCohort, number>;
+}
+
+export interface TeamMetrics {
+  name: string;
+  totalSeats: number;
+  activeUsers: number;
+  inactiveUsers: number;
+  dormantUsers: number;
+  activeRate: number;
+  avgDaysSinceActivity: number;
+  activityDistribution: Record<ActivityBucket, number>;
+  surfaceDistribution: Record<SurfaceBucket, number>;
+  cohortCounts: Record<UserCohort, number>;
+  trend: 'improving' | 'stable' | 'declining';
 }
 
 export interface Insight {
